@@ -79,9 +79,9 @@ typedef struct PvTcgCacheApi {
                               uint8_t, uint8_t, uint8_t, uint8_t);
     int32_t (*block_add_label)(PvTcgIrBlockHandle *, uint16_t, uint32_t);
     uint32_t (*abi_probe_v4)(void);
-    uint64_t (*block_add_operation_address_v4)(void);
+    uint64_t (*block_add_operation_address_v5)(void);
     int32_t (*block_add_operation)(PvTcgIrBlockHandle *,
-                                   const char *, uint8_t, uint8_t);
+                                   const char *, uint32_t, uint32_t);
     int32_t (*block_add_operand)(PvTcgIrBlockHandle *, uint32_t,
                                  uint8_t, int64_t);
     int32_t (*l2_store_block)(PvTcgL2Handle *,
@@ -158,7 +158,7 @@ static bool pv_api_complete(const PvTcgCacheApi *api)
            api->block_get_temp && api->block_get_label &&
            api->block_get_operation && api->block_get_operand &&
            api->block_free && api->block_create && api->abi_probe_v4 &&
-           api->block_add_operation_address_v4 && api->block_add_temp &&
+           api->block_add_operation_address_v5 && api->block_add_temp &&
            api->block_add_label && api->block_add_operation &&
            api->block_add_operand && api->l2_store_block;
 }
@@ -252,8 +252,8 @@ static gpointer pv_cache_init_worker(gpointer unused)
     PV_LOAD(&state->api, block_add_temp, "phoenixvm_tcg_ir_block_add_temp");
     PV_LOAD(&state->api, block_add_label, "phoenixvm_tcg_ir_block_add_label");
     PV_LOAD(&state->api, abi_probe_v4, "phoenixvm_tcg_abi_probe_v4");
-    PV_LOAD(&state->api, block_add_operation_address_v4, "phoenixvm_tcg_ir_block_add_operation_address_v4");
-    PV_LOAD(&state->api, block_add_operation, "phoenixvm_tcg_ir_block_add_operation_v4");
+    PV_LOAD(&state->api, block_add_operation_address_v5, "phoenixvm_tcg_ir_block_add_operation_address_v5");
+    PV_LOAD(&state->api, block_add_operation, "phoenixvm_tcg_ir_block_add_operation_v5");
     PV_LOAD(&state->api, block_add_operand, "phoenixvm_tcg_ir_block_add_operand");
     PV_LOAD(&state->api, l2_store_block, "phoenixvm_tcg_l2_store_block");
 
@@ -273,7 +273,7 @@ static gpointer pv_cache_init_worker(gpointer unused)
         uint64_t dlsym_address = (uint64_t)(uintptr_t)
             state->api.block_add_operation;
         uint64_t native_address =
-            state->api.block_add_operation_address_v4();
+            state->api.block_add_operation_address_v5();
         if (dlsym_address != native_address) {
             failure = "native TCG operation symbol address mismatch";
             if (state->trace) {
