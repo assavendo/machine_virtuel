@@ -1027,11 +1027,15 @@ static bool pv_supported_scalar_operation(const char *name)
 {
     static const char *const names[] = {
         "mov", "movi",
-        "add", "sub", "and", "or", "xor", "mul",
-        "neg", "not",
+        "add", "sub", "and", "andc", "or", "orc", "xor", "eqv",
+        "nand", "nor", "mul", "divs", "divu", "rems", "remu",
+        "neg", "not", "clz", "ctz", "ctpop",
         "shl", "shr", "sar", "rotl", "rotr",
         "ext8s", "ext16s", "ext32s", "ext8u", "ext16u", "ext32u",
         "ext_i32_i64", "extu_i32_i64", "trunc_i64_i32",
+        "bswap16", "bswap32", "bswap64",
+        "extract", "sextract", "deposit",
+        "setcond", "negsetcond", "movcond",
         "ld", "ld8s", "ld8u", "ld16s", "ld16u", "ld32s", "ld32u",
         "st", "st8", "st16", "st32",
     };
