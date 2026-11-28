@@ -792,6 +792,53 @@ static bool pv_restore_block(PvTcgCacheApi *api,
             continue;
         }
 
+        if (pv_name_is(name, name_len, "brcond")) {
+            uint8_t tag;
+            int64_t cond;
+            int64_t label_id;
+            TCGArg args[4];
+            TCGOp *op;
+
+            if (operand_count != 4 ||
+                (param1 != TCG_TYPE_I32 && param1 != TCG_TYPE_I64) ||
+                param2 != 0) {
+                goto out;
+            }
+
+            for (size_t j = 0; j < 2; j++) {
+                TCGTemp *value = pv_restore_value(
+                    api, block, i, j, (TCGType)param1,
+                    temps, temp_count, false);
+                if (value == NULL) {
+                    goto out;
+                }
+                args[j] = temp_arg(value);
+            }
+
+            if (!pv_read_operand(api, block, i, 2, &tag, &cond) ||
+                tag != PV_OPERAND_IMMEDIATE ||
+                cond < 0 || cond > TCG_COND_ALWAYS) {
+                goto out;
+            }
+            if (!pv_read_operand(api, block, i, 3, &tag, &label_id) ||
+                tag != PV_OPERAND_LABEL ||
+                label_id < 0 || label_id >= label_count ||
+                labels[label_id] == NULL) {
+                goto out;
+            }
+
+            args[2] = (TCGArg)cond;
+            args[3] = label_arg(labels[label_id]);
+            op = tcg_emit_op(opcode, 4);
+            TCGOP_TYPE(op) = (TCGType)param1;
+            TCGOP_FLAGS(op) = param2;
+            for (size_t j = 0; j < 4; j++) {
+                op->args[j] = args[j];
+            }
+            add_as_label_use(labels[label_id], op);
+            continue;
+        }
+
         if (pv_name_is(name, name_len, "goto_tb")) {
             uint8_t tag;
             int64_t index;
@@ -1024,6 +1071,13 @@ static bool pv_supported_operation(const TCGOp *op, const TCGOpDef **out_def)
             op->param2 != 0) {
             return false;
         }
+    } else if (strcmp(def->name, "brcond") == 0) {
+        if (def->nb_oargs != 0 || def->nb_iargs != 2 ||
+            def->nb_cargs != 2 ||
+            (op->param1 != TCG_TYPE_I32 && op->param1 != TCG_TYPE_I64) ||
+            op->param2 != 0) {
+            return false;
+        }
     } else if (strcmp(def->name, "br") == 0 ||
                strcmp(def->name, "set_label") == 0) {
         if (def->nb_oargs != 0 || def->nb_iargs != 0 ||
@@ -1210,8 +1264,21 @@ static bool pv_serialize_translation(PvTcgCacheState *state,
             }
             goto out;
         }
-        if (strcmp(def->name, "br") == 0 ||
-            strcmp(def->name, "set_label") == 0) {
+        if (strcmp(def->name, "brcond") == 0) {
+            TCGLabel *label = arg_label(op->args[3]);
+
+            if (label == NULL || label->id >= tcg_ctx->nb_labels) {
+                goto out;
+            }
+            for (unsigned i = 0; i < def->nb_iargs; i++) {
+                TCGTemp *temp = arg_temp(op->args[i]);
+                if (!pv_prepare_temp(temp, false,
+                                     temp_map, temp_by_id, &temp_count)) {
+                    goto out;
+                }
+            }
+        } else if (strcmp(def->name, "br") == 0 ||
+                   strcmp(def->name, "set_label") == 0) {
             TCGLabel *label = arg_label(op->args[0]);
 
             if (label == NULL || label->id >= tcg_ctx->nb_labels) {
@@ -1247,6 +1314,12 @@ static bool pv_serialize_translation(PvTcgCacheState *state,
 
         if (strcmp(def->name, "br") == 0) {
             TCGLabel *label = arg_label(op->args[0]);
+            if (label == NULL || label->id >= tcg_ctx->nb_labels ||
+                label_map[label->id] == PV_LABEL_UNMAPPED) {
+                goto out;
+            }
+        } else if (strcmp(def->name, "brcond") == 0) {
+            TCGLabel *label = arg_label(op->args[3]);
             if (label == NULL || label->id >= tcg_ctx->nb_labels ||
                 label_map[label->id] == PV_LABEL_UNMAPPED) {
                 goto out;
@@ -1288,6 +1361,31 @@ static bool pv_serialize_translation(PvTcgCacheState *state,
                                       (int64_t)tcg_get_insn_start_param(op, i))) {
                     goto out;
                 }
+            }
+        } else if (strcmp(name, "brcond") == 0) {
+            TCGLabel *label = arg_label(op->args[3]);
+            uint16_t logical_id;
+
+            if (label == NULL || label->id >= tcg_ctx->nb_labels ||
+                label_map[label->id] == PV_LABEL_UNMAPPED) {
+                goto out;
+            }
+            for (unsigned i = 0; i < def->nb_iargs; i++) {
+                if (!pv_add_temp_operand(&state->api, block, this_op,
+                                          arg_temp(op->args[i]),
+                                          false, temp_map)) {
+                    goto out;
+                }
+            }
+            if (!pv_add_immediate(&state->api, block, this_op,
+                                  (int64_t)op->args[2])) {
+                goto out;
+            }
+            logical_id = label_map[label->id];
+            if (state->api.block_add_operand(block, this_op,
+                                             PV_OPERAND_LABEL,
+                                             logical_id) != 0) {
+                goto out;
             }
         } else if (strcmp(name, "br") == 0 ||
                    strcmp(name, "set_label") == 0) {
