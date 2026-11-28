@@ -78,6 +78,7 @@ typedef struct PvTcgCacheApi {
     int32_t (*block_add_temp)(PvTcgIrBlockHandle *, uint16_t, uint16_t,
                               uint8_t, uint8_t, uint8_t, uint8_t);
     int32_t (*block_add_label)(PvTcgIrBlockHandle *, uint16_t, uint32_t);
+    uint32_t (*abi_probe_v4)(void);
     int32_t (*block_add_operation)(PvTcgIrBlockHandle *,
                                    const char *, uint8_t, uint8_t);
     int32_t (*block_add_operand)(PvTcgIrBlockHandle *, uint32_t,
@@ -155,8 +156,8 @@ static bool pv_api_complete(const PvTcgCacheApi *api)
            api->block_get_validation && api->block_get_summary &&
            api->block_get_temp && api->block_get_label &&
            api->block_get_operation && api->block_get_operand &&
-           api->block_free && api->block_create && api->block_add_temp &&
-           api->block_add_label && api->block_add_operation &&
+           api->block_free && api->block_create && api->abi_probe_v4 &&
+           api->block_add_temp && api->block_add_label && api->block_add_operation &&
            api->block_add_operand && api->l2_store_block;
 }
 
@@ -248,6 +249,7 @@ static gpointer pv_cache_init_worker(gpointer unused)
     PV_LOAD(&state->api, block_create, "phoenixvm_tcg_ir_block_create");
     PV_LOAD(&state->api, block_add_temp, "phoenixvm_tcg_ir_block_add_temp");
     PV_LOAD(&state->api, block_add_label, "phoenixvm_tcg_ir_block_add_label");
+    PV_LOAD(&state->api, abi_probe_v4, "phoenixvm_tcg_abi_probe_v4");
     PV_LOAD(&state->api, block_add_operation, "phoenixvm_tcg_ir_block_add_operation_v4");
     PV_LOAD(&state->api, block_add_operand, "phoenixvm_tcg_ir_block_add_operand");
     PV_LOAD(&state->api, l2_store_block, "phoenixvm_tcg_l2_store_block");
@@ -255,6 +257,18 @@ static gpointer pv_cache_init_worker(gpointer unused)
     if (!pv_api_complete(&state->api)) {
         failure = "native cache library is missing one or more required C ABI symbols";
         goto out;
+    }
+    if (state->api.abi_probe_v4() != 0x50565434u) {
+        failure = "native TCG ABI probe returned an unexpected version";
+        if (state->trace) {
+            g_printerr("PVTCG: ABI probe mismatch value=0x%08x\\n",
+                       state->api.abi_probe_v4());
+        }
+        goto out;
+    }
+    if (state->trace) {
+        g_printerr("PVTCG: ABI v4 probe verified value=0x%08x\\n",
+                   state->api.abi_probe_v4());
     }
 
     max_entries = pv_parse_u64(g_getenv("PHOENIXVM_TCG_CACHE_MAX_ENTRIES"), 512);
