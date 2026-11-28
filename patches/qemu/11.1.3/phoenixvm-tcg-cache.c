@@ -1374,6 +1374,13 @@ static bool pv_serialize_translation(PvTcgCacheState *state,
         if (state->api.block_add_operation(block, name,
                                            op->param1, op->param2) != 0) {
             failure = "ir-block-add-operation-failed";
+            if (state->trace) {
+                g_printerr("PVTCG: block_add_operation failed pc=0x%" PRIx64
+                           " op=%s param1=%u param2=%u index=%u strlen=%zu\\n",
+                           (uint64_t)pc, name != NULL ? name : "<null>",
+                           (unsigned)op->param1, (unsigned)op->param2,
+                           this_op, name != NULL ? strlen(name) : 0u);
+            }
             goto out;
         }
 
