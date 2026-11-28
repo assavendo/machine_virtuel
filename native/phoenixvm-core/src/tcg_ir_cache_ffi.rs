@@ -729,10 +729,7 @@ pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation(
         }
     };
     let block = unsafe { &mut *block };
-    let Some(block) = Arc::make_mut(&mut block.block) else {
-        eprintln!("PVTCG-RUST: add_operation Arc not uniquely owned opcode={}", opcode);
-        return -1;
-    };
+    let block = Arc::make_mut(&mut block.block);
     if block.operations.len() >= MAX_FFI_OPERATIONS {
         eprintln!("PVTCG-RUST: add_operation operation capacity exhausted opcode={} count={}", opcode, block.operations.len());
         return -1;
