@@ -1711,6 +1711,7 @@ mod tests {
     fn codec_accepts_brcond_with_scalar_operands_and_label() {
         let mut block = sample_block();
         block.instruction_count = 3;
+        block.labels[0].operation_index = 7;
         block.operations.insert(
             5,
             TcgIrOperation {
