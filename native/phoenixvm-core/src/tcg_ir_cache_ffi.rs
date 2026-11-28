@@ -707,38 +707,30 @@ pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_label(
 
 /// Append an opcode by stable name and return its operation index, or -1.
 #[no_mangle]
-pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation_v4(
+pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation_v5(
     block: *mut PvTcgIrBlockHandle,
     opcode: *const c_char,
-    param1: u8,
-    param2: u8,
+    param1: u32,
+    param2: u32,
 ) -> i32 {
     if block.is_null() || opcode.is_null() {
-        eprintln!("PVTCG-RUST: add_operation null argument");
         return -1;
     }
     let opcode = match unsafe { copy_c_string(opcode) } {
         Ok(value) if value.len() <= 64 => value,
-        Ok(value) => {
-            eprintln!(
-                "PVTCG-RUST: add_operation opcode too long len={}",
-                value.len()
-            );
-            return -1;
-        }
-        Err(_) => {
-            eprintln!("PVTCG-RUST: add_operation opcode C-string/UTF8 invalid");
-            return -1;
-        }
+        _ => return -1,
+    };
+    let param1 = match u8::try_from(param1) {
+        Ok(value) => value,
+        Err(_) => return -1,
+    };
+    let param2 = match u8::try_from(param2) {
+        Ok(value) => value,
+        Err(_) => return -1,
     };
     let block = unsafe { &mut *block };
     let block = Arc::make_mut(&mut block.block);
     if block.operations.len() >= MAX_FFI_OPERATIONS {
-        eprintln!(
-            "PVTCG-RUST: add_operation operation capacity exhausted opcode={} count={}",
-            opcode,
-            block.operations.len()
-        );
         return -1;
     }
     let index = block.operations.len();
@@ -752,25 +744,10 @@ pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation_v4(
 }
 
 #[no_mangle]
-pub unsafe extern "C" fn phoenixvm_tcg_abi_probe_v4() -> u32 {
-    0x50565434
+pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation_address_v5() -> usize {
+    phoenixvm_tcg_ir_block_add_operation_v5 as usize
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation_address_v4() -> usize {
-    phoenixvm_tcg_ir_block_add_operation_v4 as usize
-}
-
-/// Backward-compatible alias for the versioned operation builder ABI.
-#[no_mangle]
-pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation(
-    block: *mut PvTcgIrBlockHandle,
-    opcode: *const c_char,
-    param1: u8,
-    param2: u8,
-) -> i32 {
-    unsafe { phoenixvm_tcg_ir_block_add_operation_v4(block, opcode, param1, param2) }
-}
 
 /// Append one symbolic operand. Tags: 0=Temp, 1=Global, 2=Immediate, 3=Label.
 /// Helper operands are deliberately not exposed by this v3 C ABI.
