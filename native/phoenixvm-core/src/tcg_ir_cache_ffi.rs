@@ -668,7 +668,7 @@ pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_temp(
         _ => return -1,
     };
     let block = unsafe { &mut *block };
-    let Some(block) = Arc::get_mut(&mut block.block) else {
+    let Some(block) = Arc::make_mut(&mut block.block) else {
         return -1;
     };
     if block.temporaries.len() >= MAX_FFI_TEMPS {
@@ -696,7 +696,7 @@ pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_label(
         return -1;
     }
     let block = unsafe { &mut *block };
-    let Some(block) = Arc::get_mut(&mut block.block) else {
+    let Some(block) = Arc::make_mut(&mut block.block) else {
         return -1;
     };
     if block.labels.len() >= MAX_FFI_LABELS {
@@ -733,7 +733,7 @@ pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation(
         }
     };
     let block = unsafe { &mut *block };
-    let Some(block) = Arc::get_mut(&mut block.block) else {
+    let Some(block) = Arc::make_mut(&mut block.block) else {
         eprintln!("PVTCG-RUST: add_operation Arc not uniquely owned opcode={}", opcode);
         return -1;
     };
@@ -780,7 +780,7 @@ pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operand(
         _ => return -1,
     };
     let block = unsafe { &mut *block };
-    let Some(block) = Arc::get_mut(&mut block.block) else {
+    let Some(block) = Arc::make_mut(&mut block.block) else {
         return -1;
     };
     let Some(operation) = block.operations.get_mut(operation_index as usize) else {
