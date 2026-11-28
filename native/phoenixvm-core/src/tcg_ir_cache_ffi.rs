@@ -718,17 +718,27 @@ pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation(
     param2: u8,
 ) -> i32 {
     if block.is_null() || opcode.is_null() {
+        eprintln!("PVTCG-RUST: add_operation null argument");
         return -1;
     }
     let opcode = match unsafe { copy_c_string(opcode) } {
         Ok(value) if value.len() <= 64 => value,
-        _ => return -1,
+        Ok(value) => {
+            eprintln!("PVTCG-RUST: add_operation opcode too long len={}", value.len());
+            return -1;
+        }
+        Err(_) => {
+            eprintln!("PVTCG-RUST: add_operation opcode C-string/UTF8 invalid");
+            return -1;
+        }
     };
     let block = unsafe { &mut *block };
     let Some(block) = Arc::get_mut(&mut block.block) else {
+        eprintln!("PVTCG-RUST: add_operation Arc not uniquely owned opcode={}", opcode);
         return -1;
     };
     if block.operations.len() >= MAX_FFI_OPERATIONS {
+        eprintln!("PVTCG-RUST: add_operation operation capacity exhausted opcode={} count={}", opcode, block.operations.len());
         return -1;
     }
     let index = block.operations.len();
