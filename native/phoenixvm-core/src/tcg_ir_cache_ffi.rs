@@ -744,6 +744,11 @@ pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation_v4(
     i32::try_from(index).unwrap_or(-1)
 }
 
+#[no_mangle]
+pub unsafe extern "C" fn phoenixvm_tcg_abi_probe_v4() -> u32 {
+    0x50565434
+}
+
 /// Backward-compatible alias for the versioned operation builder ABI.
 #[no_mangle]
 pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation(
