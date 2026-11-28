@@ -425,6 +425,19 @@ fn validate_operation_schema(
                 return Err(invalid());
             }
         }
+        "brcond" => {
+            let ty = validate_operation_type(operation)?;
+            if operands.len() != 4
+                || !is_value_operand(&operands[0])
+                || !is_value_operand(&operands[1])
+                || !matches!(operands[2], TcgOperand::Immediate(cond) if (0..=16).contains(&cond))
+                || !matches!(operands[3], TcgOperand::Label(_))
+            {
+                return Err(invalid());
+            }
+            validate_value_type(&operands[0], ty, temporaries)?;
+            validate_value_type(&operands[1], ty, temporaries)?;
+        }
         "goto_tb" => {
             if operation.param1 != 0
                 || operation.param2 != 0
@@ -1692,6 +1705,33 @@ mod tests {
                 },
             ],
         }
+    }
+
+    #[test]
+    fn codec_accepts_brcond_with_scalar_operands_and_label() {
+        let mut block = sample_block();
+        block.instruction_count = 3;
+        block.operations.insert(
+            5,
+            TcgIrOperation {
+                opcode: "brcond".into(),
+                param1: TcgValueType::I64 as u8,
+                param2: 0,
+                operands: vec![
+                    TcgOperand::Temp(1),
+                    TcgOperand::Global(0),
+                    TcgOperand::Immediate(0),
+                    TcgOperand::Label(0),
+                ],
+            },
+        );
+        block
+            .operations
+            .iter_mut()
+            .find(|op| op.opcode == "set_label")
+            .expect("label")
+            .operands = vec![TcgOperand::Label(0)];
+        assert!(block.validate().is_ok());
     }
 
     #[test]
