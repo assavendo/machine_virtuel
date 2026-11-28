@@ -248,7 +248,7 @@ static gpointer pv_cache_init_worker(gpointer unused)
     PV_LOAD(&state->api, block_create, "phoenixvm_tcg_ir_block_create");
     PV_LOAD(&state->api, block_add_temp, "phoenixvm_tcg_ir_block_add_temp");
     PV_LOAD(&state->api, block_add_label, "phoenixvm_tcg_ir_block_add_label");
-    PV_LOAD(&state->api, block_add_operation, "phoenixvm_tcg_ir_block_add_operation");
+    PV_LOAD(&state->api, block_add_operation, "phoenixvm_tcg_ir_block_add_operation_v4");
     PV_LOAD(&state->api, block_add_operand, "phoenixvm_tcg_ir_block_add_operand");
     PV_LOAD(&state->api, l2_store_block, "phoenixvm_tcg_l2_store_block");
 
