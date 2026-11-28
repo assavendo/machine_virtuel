@@ -720,7 +720,10 @@ pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation_v4(
     let opcode = match unsafe { copy_c_string(opcode) } {
         Ok(value) if value.len() <= 64 => value,
         Ok(value) => {
-            eprintln!("PVTCG-RUST: add_operation opcode too long len={}", value.len());
+            eprintln!(
+                "PVTCG-RUST: add_operation opcode too long len={}",
+                value.len()
+            );
             return -1;
         }
         Err(_) => {
@@ -731,7 +734,11 @@ pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation_v4(
     let block = unsafe { &mut *block };
     let block = Arc::make_mut(&mut block.block);
     if block.operations.len() >= MAX_FFI_OPERATIONS {
-        eprintln!("PVTCG-RUST: add_operation operation capacity exhausted opcode={} count={}", opcode, block.operations.len());
+        eprintln!(
+            "PVTCG-RUST: add_operation operation capacity exhausted opcode={} count={}",
+            opcode,
+            block.operations.len()
+        );
         return -1;
     }
     let index = block.operations.len();
