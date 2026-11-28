@@ -757,9 +757,7 @@ pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation(
     param1: u8,
     param2: u8,
 ) -> i32 {
-    unsafe {
-        phoenixvm_tcg_ir_block_add_operation_v4(block, opcode, param1, param2)
-    }
+    unsafe { phoenixvm_tcg_ir_block_add_operation_v4(block, opcode, param1, param2) }
 }
 
 /// Append one symbolic operand. Tags: 0=Temp, 1=Global, 2=Immediate, 3=Label.
