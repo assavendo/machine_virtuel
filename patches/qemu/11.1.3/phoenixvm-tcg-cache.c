@@ -796,8 +796,8 @@ static bool pv_restore_block(PvTcgCacheApi *api,
             uint8_t tag;
             int64_t cond;
             int64_t label_id;
-            TCGArg args[4];
-            TCGOp *op;
+            TCGTemp *lhs;
+            TCGTemp *rhs;
 
             if (operand_count != 4 ||
                 (param1 != TCG_TYPE_I32 && param1 != TCG_TYPE_I64) ||
@@ -805,14 +805,12 @@ static bool pv_restore_block(PvTcgCacheApi *api,
                 goto out;
             }
 
-            for (size_t j = 0; j < 2; j++) {
-                TCGTemp *value = pv_restore_value(
-                    api, block, i, j, (TCGType)param1,
-                    temps, temp_count, false);
-                if (value == NULL) {
-                    goto out;
-                }
-                args[j] = temp_arg(value);
+            lhs = pv_restore_value(api, block, i, 0, (TCGType)param1,
+                                   temps, temp_count, false);
+            rhs = pv_restore_value(api, block, i, 1, (TCGType)param1,
+                                   temps, temp_count, false);
+            if (lhs == NULL || rhs == NULL) {
+                goto out;
             }
 
             if (!pv_read_operand(api, block, i, 2, &tag, &cond) ||
@@ -827,15 +825,17 @@ static bool pv_restore_block(PvTcgCacheApi *api,
                 goto out;
             }
 
-            args[2] = (TCGArg)cond;
-            args[3] = label_arg(labels[label_id]);
-            op = tcg_emit_op(opcode, 4);
-            TCGOP_TYPE(op) = (TCGType)param1;
-            TCGOP_FLAGS(op) = param2;
-            for (size_t j = 0; j < 4; j++) {
-                op->args[j] = args[j];
+            if (param1 == TCG_TYPE_I32) {
+                tcg_gen_brcond_i32((TCGCond)cond,
+                                   temp_tcgv_i32(lhs),
+                                   temp_tcgv_i32(rhs),
+                                   labels[label_id]);
+            } else {
+                tcg_gen_brcond_i64((TCGCond)cond,
+                                   temp_tcgv_i64(lhs),
+                                   temp_tcgv_i64(rhs),
+                                   labels[label_id]);
             }
-            add_as_label_use(labels[label_id], op);
             continue;
         }
 
@@ -1076,12 +1076,6 @@ static bool pv_supported_operation(const TCGOp *op, const TCGOpDef **out_def)
             def->nb_cargs != 2 ||
             (op->param1 != TCG_TYPE_I32 && op->param1 != TCG_TYPE_I64) ||
             op->param2 != 0) {
-            if (g_strcmp0(g_getenv("PHOENIXVM_TCG_CACHE_TRACE"), "1") == 0) {
-                g_printerr("PVTCG: brcond shape rejected o=%u i=%u c=%u n=%u param1=%u param2=%u nargs=%u\\n",
-                           def->nb_oargs, def->nb_iargs, def->nb_cargs,
-                           def->nb_args, (unsigned)op->param1,
-                           (unsigned)op->param2, (unsigned)op->nargs);
-            }
             return false;
         }
     } else if (strcmp(def->name, "br") == 0 ||
