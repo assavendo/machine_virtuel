@@ -1032,7 +1032,8 @@ static bool pv_supported_scalar_operation(const char *name)
         "neg", "not", "clz", "ctz", "ctpop",
         "shl", "shr", "sar", "rotl", "rotr",
         "ext8s", "ext16s", "ext32s", "ext8u", "ext16u", "ext32u",
-        "ext_i32_i64", "extu_i32_i64", "trunc_i64_i32",
+        "ext_i32_i64", "extu_i32_i64", "extrl_i64_i32",
+        "extrh_i64_i32", "trunc_i64_i32",
         "bswap16", "bswap32", "bswap64",
         "extract", "sextract", "deposit",
         "setcond", "negsetcond", "movcond",
@@ -1278,6 +1279,11 @@ static bool pv_serialize_translation(PvTcgCacheState *state,
                 TCGTemp *temp = arg_temp(op->args[i]);
                 if (!pv_prepare_temp(temp, false,
                                      temp_map, temp_by_id, &temp_count)) {
+                    if (state->trace) {
+                        g_printerr("PVTCG: pass1 temp reject pc=0x%" PRIx64
+                                   " op=%s arg=%u\\n",
+                                   (uint64_t)pc, def->name, i);
+                    }
                     goto out;
                 }
             }
@@ -1302,6 +1308,12 @@ static bool pv_serialize_translation(PvTcgCacheState *state,
                 TCGTemp *temp = arg_temp(op->args[i]);
                 if (!pv_prepare_temp(temp, i < def->nb_oargs,
                                      temp_map, temp_by_id, &temp_count)) {
+                    if (state->trace) {
+                        g_printerr("PVTCG: pass1 temp reject pc=0x%" PRIx64
+                                   " op=%s arg=%u output=%u\\n",
+                                   (uint64_t)pc, def->name, i,
+                                   i < def->nb_oargs);
+                    }
                     goto out;
                 }
             }
@@ -1432,6 +1444,12 @@ static bool pv_serialize_translation(PvTcgCacheState *state,
                 if (!pv_add_temp_operand(&state->api, block, this_op,
                                           arg_temp(op->args[i]),
                                           i < def->nb_oargs, temp_map)) {
+                    if (state->trace) {
+                        g_printerr("PVTCG: pass2 temp operand reject pc=0x%" PRIx64
+                                   " op=%s arg=%u output=%u\\n",
+                                   (uint64_t)pc, name, i,
+                                   i < def->nb_oargs);
+                    }
                     goto out;
                 }
             }
