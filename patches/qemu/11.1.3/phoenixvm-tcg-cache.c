@@ -1076,6 +1076,12 @@ static bool pv_supported_operation(const TCGOp *op, const TCGOpDef **out_def)
             def->nb_cargs != 2 ||
             (op->param1 != TCG_TYPE_I32 && op->param1 != TCG_TYPE_I64) ||
             op->param2 != 0) {
+            if (g_strcmp0(g_getenv("PHOENIXVM_TCG_CACHE_TRACE"), "1") == 0) {
+                g_printerr("PVTCG: brcond shape rejected o=%u i=%u c=%u n=%u param1=%u param2=%u nargs=%u\\n",
+                           def->nb_oargs, def->nb_iargs, def->nb_cargs,
+                           def->nb_args, (unsigned)op->param1,
+                           (unsigned)op->param2, (unsigned)op->nargs);
+            }
             return false;
         }
     } else if (strcmp(def->name, "br") == 0 ||
