@@ -707,7 +707,7 @@ pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_label(
 
 /// Append an opcode by stable name and return its operation index, or -1.
 #[no_mangle]
-pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation(
+pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation_v4(
     block: *mut PvTcgIrBlockHandle,
     opcode: *const c_char,
     param1: u8,
@@ -742,6 +742,19 @@ pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation(
         operands: Vec::new(),
     });
     i32::try_from(index).unwrap_or(-1)
+}
+
+/// Backward-compatible alias for the versioned operation builder ABI.
+#[no_mangle]
+pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation(
+    block: *mut PvTcgIrBlockHandle,
+    opcode: *const c_char,
+    param1: u8,
+    param2: u8,
+) -> i32 {
+    unsafe {
+        phoenixvm_tcg_ir_block_add_operation_v4(block, opcode, param1, param2)
+    }
 }
 
 /// Append one symbolic operand. Tags: 0=Temp, 1=Global, 2=Immediate, 3=Label.
