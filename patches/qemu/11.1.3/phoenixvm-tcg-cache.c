@@ -1254,6 +1254,7 @@ static bool pv_serialize_translation(PvTcgCacheState *state,
     }
 
     /* Pass 1: fail closed, gather logical temporaries and label definitions. */
+    failure = "pass1-in-progress";
     QTAILQ_FOREACH(op, &tcg_ctx->ops, link) {
         const TCGOpDef *def;
 
@@ -1324,6 +1325,7 @@ static bool pv_serialize_translation(PvTcgCacheState *state,
         }
     }
 
+    failure = "pass1-complete";
     /* Every branch must refer to a label that is actually defined in this TB. */
     QTAILQ_FOREACH(op, &tcg_ctx->ops, link) {
         const TCGOpDef *def = &tcg_op_defs[op->opc];
@@ -1343,11 +1345,13 @@ static bool pv_serialize_translation(PvTcgCacheState *state,
         }
     }
 
+    failure = "branch-validation-complete";
     block = state->api.block_create(&key, tb->size, tb->icount);
     if (block == NULL) {
         goto out;
     }
 
+    failure = "ir-block-created";
     for (size_t i = 0; i < temp_count; i++) {
         TCGTemp *temp = temp_by_id[i];
         uint8_t kind = temp->kind == TEMP_TB ? 0 : 1;
@@ -1359,6 +1363,7 @@ static bool pv_serialize_translation(PvTcgCacheState *state,
         }
     }
 
+    failure = "temps-serialized";
     /* Pass 2: serialize only symbolic operands and abstract branch/exit IDs. */
     operation_count = 0;
     QTAILQ_FOREACH(op, &tcg_ctx->ops, link) {
@@ -1368,6 +1373,7 @@ static bool pv_serialize_translation(PvTcgCacheState *state,
 
         if (state->api.block_add_operation(block, name,
                                            op->param1, op->param2) != 0) {
+            failure = "ir-block-add-operation-failed";
             goto out;
         }
 
@@ -1465,14 +1471,17 @@ static bool pv_serialize_translation(PvTcgCacheState *state,
         }
     }
 
+    failure = "operations-serialized";
     for (size_t i = 0; i < label_count; i++) {
         if (label_definitions[i] == UINT32_MAX ||
             state->api.block_add_label(block, (uint16_t)i,
                                        label_definitions[i]) != 0) {
+            failure = "ir-block-add-label-failed";
             goto out;
         }
     }
 
+    failure = "labels-serialized";
     store_status = state->api.l2_store_block(state->api.handle, block);
     if (store_status == 0) {
         g_atomic_int_inc(&pv_stores);
