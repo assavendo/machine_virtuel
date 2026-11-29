@@ -3,6 +3,7 @@ package com.assavendo.machinevirtuel.api
 import android.net.LocalServerSocket
 import android.net.LocalSocket
 import android.net.LocalSocketAddress
+import android.os.Process
 import java.io.BufferedReader
 import java.io.BufferedWriter
 import java.io.InputStreamReader
@@ -18,6 +19,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 class VmIpcServer(
     private val socketName: String,
+    private val authorizedUid: Int = Process.myUid(),
     private val handler: (VmIpcRequest) -> VmIpcResponse,
 ) : AutoCloseable {
     private val running = AtomicBoolean(false)
@@ -44,13 +46,14 @@ class VmIpcServer(
             val writer = BufferedWriter(OutputStreamWriter(socket.outputStream, StandardCharsets.UTF_8))
             val line = reader.readLine() ?: return
             val response = runCatching {
+                require(socket.peerCredentials.uid == authorizedUid) { "IPC peer is not authorized for this app." }
                 handler(VmIpcRequest.decode(line))
             }.getOrElse { error ->
                 VmIpcResponse(
                     requestId = "invalid",
                     apiVersion = API_VERSION,
                     ok = false,
-                    errorCode = "BAD_REQUEST",
+                    errorCode = if (error.message?.contains("not authorized") == true) "UNAUTHORIZED" else "BAD_REQUEST",
                     errorMessage = error.message?.take(512) ?: "Invalid IPC request.",
                 )
             }

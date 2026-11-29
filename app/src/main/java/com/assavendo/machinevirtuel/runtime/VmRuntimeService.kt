@@ -7,6 +7,11 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.os.IBinder
+import com.assavendo.machinevirtuel.api.API_VERSION
+import com.assavendo.machinevirtuel.api.VmIpcRequest
+import com.assavendo.machinevirtuel.api.VmIpcResponse
+import com.assavendo.machinevirtuel.api.VmIpcServer
+import com.assavendo.machinevirtuel.api.VmEngine
 import com.assavendo.machinevirtuel.host.HostCapabilityScanner
 import com.assavendo.machinevirtuel.hypervisor.BackendLaunchSpec
 import com.assavendo.machinevirtuel.hypervisor.CrosvmBackend
@@ -29,6 +34,7 @@ import java.io.FileOutputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import org.json.JSONObject
 
 class VmRuntimeService : Service() {
     companion object {
@@ -63,6 +69,7 @@ class VmRuntimeService : Service() {
     }
 
     private val runtimeGate = RuntimeLifecycleGate()
+    private val ipcServer = VmIpcServer("phoenixvm-runtime") { request -> handleIpc(request) }
     private val admissionLock = Any()
     private val executor = Executors.newCachedThreadPool()
     private val lifecycleCommands = PerVmCommandQueue(executor) { id, failure ->
@@ -82,7 +89,29 @@ class VmRuntimeService : Service() {
         super.onCreate()
         FilePaths.init(this)
         createChannel()
+        ipcServer.start()
         startForeground(NOTIFICATION_ID, notification("VM engine ready"))
+    }
+
+    private fun handleIpc(request: VmIpcRequest): VmIpcResponse {
+        val id = request.vmId
+        val result = JSONObject()
+        when (request.method) {
+            "start", "stop", "pause", "resume", "reboot", "status", "metrics" -> {
+                require(!id.isNullOrBlank()) { "vm_id is required for ${request.method}." }
+            }
+            else -> error("IPC method is not exposed by the runtime service.")
+        }
+        when (request.method) {
+            "start" -> start(this, id!!)
+            "stop" -> stop(this, id!!)
+            "pause" -> pause(this, id!!)
+            "resume" -> resume(this, id!!)
+            "reboot" -> reboot(this, id!!)
+            "status" -> result.put("status", queryStatus(id!!))
+            "metrics" -> VmEngine(this).metrics(id!!).forEach { (key, value) -> result.put(key, value) }
+        }
+        return VmIpcResponse(request.requestId, API_VERSION, ok = true, result = result)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -975,6 +1004,7 @@ class VmRuntimeService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        ipcServer.close()
         runtimeGate.close {
             val activeHandles = processes.entries.toList()
             val cleanupExecutor = if (activeHandles.isEmpty()) {
