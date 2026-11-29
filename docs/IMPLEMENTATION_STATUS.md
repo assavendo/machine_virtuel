@@ -90,6 +90,7 @@ The native boundary is fail-safe:
 
 ### Storage / snapshots / packages
 - RAW/qcow2/vhdx/vdi/vmdk creation and qemu-img operations for resize/convert/clone/check/compact.
+- `ImageMetadataPolicy` and `ImageMetadataStore` now require and atomically persist explicit source/URI, version, architecture, SHA-256, size, download timestamp, declared license, and verified status; unknown licenses and unverified records are rejected. An OS download catalog, automatic UI-import registration, and resumable network downloader are still not implemented.
 - Per-VM UEFI/NVRAM and firmware provenance metadata.
 - x86_64 Secure Boot is implemented as a verified optional path using the pinned Debian OVMF Secure Boot code + Microsoft-keyed VARS template, with SMM/pflash protection, per-VM Secure Boot NVRAM and fail-closed runtime validation. ARM64 Secure Boot remains unavailable until a verified ARM64 Secure Boot firmware/variable-service runtime is provisioned.
 - Cold snapshots with SHA-256 manifest, protection, retention and restore.
