@@ -18,6 +18,17 @@ if [[ -z "${ANDROID_NDK_HOME:-}" ]]; then
   echo "ANDROID_NDK_HOME must point to an Android NDK." >&2
   exit 1
 fi
+NDK_TOOLCHAIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"
+ANDROID_CLANG="$NDK_TOOLCHAIN/bin/aarch64-linux-android29-clang"
+ANDROID_CLANGXX="$NDK_TOOLCHAIN/bin/aarch64-linux-android29-clang++"
+if [[ ! -x "$ANDROID_CLANG" || ! -x "$ANDROID_CLANGXX" || ! -d "$NDK_TOOLCHAIN/sysroot" ]]; then
+  echo "The NDK must provide ARM64 Android clang/clang++ and sysroot." >&2
+  exit 1
+fi
+if ! "$ANDROID_CLANG" -dM -E - </dev/null 2>/dev/null | grep -q '__ANDROID__'; then
+  echo "The selected NDK compiler is not an Android compiler." >&2
+  exit 1
+fi
 for tool in git autoconf automake libtoolize pkg-config make tar sha256sum find; do
   command -v "$tool" >/dev/null 2>&1 || { echo "Required tool missing: $tool" >&2; exit 1; }
 done
@@ -35,7 +46,7 @@ git -C "$SWTPM_SRC" fetch --tags --force
 git -C "$LIBTPMS_SRC" checkout --detach "$LIBTPMS_COMMIT"
 git -C "$SWTPM_SRC" checkout --detach "$SWTPM_COMMIT"
 
-TOOLCHAIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+TOOLCHAIN="$NDK_TOOLCHAIN/bin"
 export CC="$TOOLCHAIN/aarch64-linux-android29-clang"
 export CXX="$TOOLCHAIN/aarch64-linux-android29-clang++"
 export AR="$TOOLCHAIN/llvm-ar"

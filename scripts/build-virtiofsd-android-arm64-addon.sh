@@ -14,6 +14,16 @@ if [[ -z "${ANDROID_NDK_HOME:-}" ]]; then
   echo "ANDROID_NDK_HOME must point to an Android NDK." >&2
   exit 1
 fi
+NDK_TOOLCHAIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"
+ANDROID_CLANG="$NDK_TOOLCHAIN/bin/aarch64-linux-android29-clang"
+if [[ ! -x "$ANDROID_CLANG" || ! -d "$NDK_TOOLCHAIN/sysroot" ]]; then
+  echo "The NDK must provide the ARM64 Android clang compiler and sysroot." >&2
+  exit 1
+fi
+if ! "$ANDROID_CLANG" -dM -E - </dev/null 2>/dev/null | grep -q '__ANDROID__'; then
+  echo "The selected NDK compiler is not an Android compiler." >&2
+  exit 1
+fi
 for tool in git cargo cargo-ndk pkg-config tar sha256sum find; do
   command -v "$tool" >/dev/null 2>&1 || { echo "Required tool missing: $tool" >&2; exit 1; }
 done
@@ -33,7 +43,7 @@ git checkout --detach "$VIRTIOFSD_COMMIT"
 export PKG_CONFIG_ALLOW_CROSS=1
 export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig:$PREFIX/share/pkgconfig"
 export PKG_CONFIG_PATH="$PKG_CONFIG_LIBDIR"
-export CFLAGS="--sysroot=$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot ${CFLAGS:-}"
+export CFLAGS="--sysroot=$NDK_TOOLCHAIN/sysroot ${CFLAGS:-}"
 export LDFLAGS="-L$PREFIX/lib ${LDFLAGS:-}"
 export RUSTFLAGS="-C link-arg=-L$PREFIX/lib ${RUSTFLAGS:-}"
 
