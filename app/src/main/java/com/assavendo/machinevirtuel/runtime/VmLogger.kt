@@ -3,6 +3,7 @@ package com.assavendo.machinevirtuel.runtime
 import android.content.Context
 import android.util.Log
 import java.io.File
+import java.io.FileOutputStream
 
 enum class LogLevel { ERROR, WARN, INFO, DEBUG, TRACE }
 
@@ -26,7 +27,7 @@ class VmLogger(private val context: Context, private val vmId: String) {
         val bytes = line.toByteArray(Charsets.UTF_8)
         runCatching {
             if (file.length() + bytes.size > VmLogPolicy.MAX_LOG_BYTES) rotate()
-            file.outputStream(true).buffered(16 * 1024).use { output -> output.write(bytes) }
+            FileOutputStream(file, true).buffered(16 * 1024).use { output -> output.write(bytes) }
         }
         when (level) {
             LogLevel.ERROR -> Log.e("PhoenixVM/" + vmId.take(8), safeMessage, throwable)
