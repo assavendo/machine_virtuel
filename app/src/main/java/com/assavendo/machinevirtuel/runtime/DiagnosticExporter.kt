@@ -34,7 +34,9 @@ object DiagnosticExporter {
                 zip,
                 "events/recent.txt",
                 VmEventBus.recent().joinToString("\n") {
-                    "${it.timestampMs} vm=${it.vmId} type=${it.type} message=${it.message}"
+                    VmLogPolicy.sanitize(
+                        "${it.timestampMs} vm=${it.vmId} type=${it.type} message=${it.message}",
+                    )
                 },
             )
             RuntimeDiagnostics.run(context).forEach { d ->
@@ -52,8 +54,7 @@ object DiagnosticExporter {
                         .replace(File.separatorChar, '/')
                     val budget = minOf(MAX_LOG_BYTES - exportedLogBytes, log.length())
                     if (budget > 0) {
-                        putFileLimited(zip, "logs/$relative", log, budget)
-                        exportedLogBytes += budget
+                        exportedLogBytes += putRedactedLogLimited(zip, "logs/$relative", log, budget)
                     }
                 }
         }
@@ -88,5 +89,23 @@ object DiagnosticExporter {
             }
         }
         zip.closeEntry()
+    }
+
+    private fun putRedactedLogLimited(zip: ZipOutputStream, path: String, file: File, maxBytes: Long): Long {
+        zip.putNextEntry(ZipEntry(path))
+        var written = 0L
+        file.bufferedReader(Charsets.UTF_8, 128 * 1024).useLines { lines ->
+            lines.forEach { line ->
+                if (written >= maxBytes) return@forEach
+                val encoded = (VmLogPolicy.sanitize(line) + "\n").toByteArray(Charsets.UTF_8)
+                val count = minOf(encoded.size.toLong(), maxBytes - written).toInt()
+                if (count > 0) {
+                    zip.write(encoded, 0, count)
+                    written += count
+                }
+            }
+        }
+        zip.closeEntry()
+        return written
     }
 }
