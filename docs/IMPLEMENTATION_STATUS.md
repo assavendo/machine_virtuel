@@ -95,6 +95,7 @@ The native boundary is fail-safe:
 - VM package import/export with manifest and SHA-256 verification.
 - Optional Ed25519 package signature verification when signature/public-key sidecars are supplied.
 - Versioned VM schema migration and configuration backup.
+- VM schema migration now uses a pure deterministic policy, creates a durable backup before mutation, commits preferences synchronously, validates backup contents on restore, and writes backup files through a synced temporary file followed by atomic rename. Cross-version upgrade interruption and downgrade acceptance remain device/release validation items.
 
 ### Network / sharing / peripherals
 - NAT and root/TAP networking, port forwarding, per-VM deterministic MAC, hostname/DNS/MTU policy.
