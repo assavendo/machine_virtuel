@@ -262,7 +262,7 @@ unsafe fn copy_compatibility(value: *const PvTcgCompatibility) -> Result<TcgIrCo
     Ok(compatibility)
 }
 
-/// Open a VM-scoped persistent IR store.
+/// Stable ABI version probe consumed by the QEMU 11.1.3 adapter.\n/// 0x50565434 == "PVTC" + ABI v4 in the adapter's contract.\n#[no_mangle]\npub extern "C" fn phoenixvm_tcg_abi_probe_v4() -> u32 {\n    0x5054_5634\n}\n\n/// Open a VM-scoped persistent IR store.
 ///
 /// Returns null on invalid arguments, I/O errors or panic. The cache directory
 /// must be private to the PhoenixVM application sandbox.
