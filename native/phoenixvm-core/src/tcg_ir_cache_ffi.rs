@@ -262,7 +262,14 @@ unsafe fn copy_compatibility(value: *const PvTcgCompatibility) -> Result<TcgIrCo
     Ok(compatibility)
 }
 
-/// Stable ABI version probe consumed by the QEMU 11.1.3 adapter.\n/// 0x50565434 == "PVTC" + ABI v4 in the adapter's contract.\n#[no_mangle]\npub extern "C" fn phoenixvm_tcg_abi_probe_v4() -> u32 {\n    0x5054_5634\n}\n\n/// Open a VM-scoped persistent IR store.
+/// Stable ABI version probe consumed by the QEMU 11.1.3 adapter.
+/// 0x50545634 == "PVTC" + ABI v4 in the adapter's contract.
+#[no_mangle]
+pub extern "C" fn phoenixvm_tcg_abi_probe_v4() -> u32 {
+    0x5054_5634
+}
+
+/// Open a VM-scoped persistent IR store.
 ///
 /// Returns null on invalid arguments, I/O errors or panic. The cache directory
 /// must be private to the PhoenixVM application sandbox.
@@ -782,6 +789,7 @@ pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation_v5(
 
 #[no_mangle]
 pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation_address_v5() -> usize {
+    let _ = phoenixvm_tcg_abi_probe_v4();
     phoenixvm_tcg_ir_block_add_operation_v5 as *const () as usize
 }
 
