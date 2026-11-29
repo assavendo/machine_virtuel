@@ -5,6 +5,8 @@ import com.assavendo.machinevirtuel.performance.HostMetricsCollector
 import com.assavendo.machinevirtuel.performance.VmMetricsRegistry
 import com.assavendo.machinevirtuel.vm.VmManager
 import com.assavendo.machinevirtuel.runtime.VmRuntimeService
+import com.assavendo.machinevirtuel.vm.VmEventBus
+import com.assavendo.machinevirtuel.vm.VmEventListener
 import java.io.File
 
 class VmEngine(private val context: Context) : VmEngineApi {
@@ -40,4 +42,6 @@ class VmEngine(private val context: Context) : VmEngineApi {
     override fun capabilities() = manager.capabilities()
     override fun selectBackend(id: String) = manager.selectBackend(id)
     override fun optimize(id: String) = manager.optimize(id)
+    override fun registerEventListener(listener: VmEventListener) = VmEventBus.register(listener)
+    override fun unregisterEventListener(listener: VmEventListener) = VmEventBus.unregister(listener)
 }
