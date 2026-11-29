@@ -782,7 +782,7 @@ pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation_v5(
 
 #[no_mangle]
 pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation_address_v5() -> usize {
-    phoenixvm_tcg_ir_block_add_operation_v5 as usize
+    phoenixvm_tcg_ir_block_add_operation_v5 as *const () as usize
 }
 
 /// Append one symbolic operand. Tags: 0=Temp, 1=Global, 2=Immediate, 3=Label.
@@ -1240,7 +1240,7 @@ mod tests {
             phoenixvm_tcg_ir_block_add_operation_v5(
                 builder,
                 mov.as_ptr(),
-                crate::tcg_ir_cache::TcgValueType::I64 as u8,
+                (crate::tcg_ir_cache::TcgValueType::I64 as u8).into(),
                 0,
             )
         };
