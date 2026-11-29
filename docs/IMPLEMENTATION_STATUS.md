@@ -120,6 +120,7 @@ The native boundary is fail-safe:
 - Security audit findings model.
 - Ed25519 signature verification utility.
 - Per-VM structured logging ERROR/WARN/INFO/DEBUG/TRACE.
+- VM logs redact sensitive assignments and PEM key material, rotate at a 1 MiB file limit with three generations, and diagnostic export enforces canonical log paths plus 50-file/8 MiB caps. Full incident support bundles and device-size validation remain open.
 - Diagnostic ZIP export and developer reports.
 - Third-party component provenance/license tracking documentation.
 - No software path substitutes a compatibility layer for a VMM.

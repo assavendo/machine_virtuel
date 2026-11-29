@@ -2,12 +2,16 @@ package com.assavendo.machinevirtuel.runtime
 
 import android.content.Context
 import com.assavendo.machinevirtuel.host.HostCapabilityScanner
+import com.assavendo.machinevirtuel.security.SecurityGuards
 import com.assavendo.machinevirtuel.vm.VmStore
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 object DiagnosticExporter {
+    private const val MAX_LOG_FILES = 50
+    private const val MAX_LOG_BYTES = 8L * 1024L * 1024L
+
     fun export(context: Context, output: File): File {
         output.parentFile?.mkdirs()
         val tmp = File(output.parentFile, output.name + ".tmp")
@@ -18,10 +22,22 @@ object DiagnosticExporter {
             RuntimeDiagnostics.run(context).forEach { d ->
                 putText(zip, "runtime/${d.component.replace(' ', '_')}.txt", "ok=${d.ok}\ndetail=${d.detail}\n")
             }
-            val logs = File(context.filesDir, "vms")
-            logs.walkTopDown().filter { it.isFile && it.name.endsWith(".log") }.take(50).forEach { log ->
-                val relative = logs.toPath().relativize(log.toPath()).toString()
-                putFile(zip, "logs/$relative", log)
+            val logs = File(context.filesDir, "vms").canonicalFile
+            var exportedLogBytes = 0L
+            logs.walkTopDown()
+                .filter { it.isFile && it.name.endsWith(".log") }
+                .take(MAX_LOG_FILES)
+                .forEach { candidate ->
+                    if (exportedLogBytes >= MAX_LOG_BYTES) return@forEach
+                    val log = SecurityGuards.canonicalChild(logs, candidate)
+                    val relative = logs.toPath().relativize(log.toPath()).toString()
+                        .replace(File.separatorChar, '/')
+                    val budget = minOf(MAX_LOG_BYTES - exportedLogBytes, log.length())
+                    if (budget > 0) {
+                        putFileLimited(zip, "logs/$relative", log, budget)
+                        exportedLogBytes += budget
+                    }
+                }
             }
         }
         check(tmp.renameTo(output) || runCatching { output.delete(); tmp.renameTo(output) }.getOrDefault(false)) {
@@ -39,6 +55,21 @@ object DiagnosticExporter {
     private fun putFile(zip: ZipOutputStream, path: String, file: File) {
         zip.putNextEntry(ZipEntry(path))
         file.inputStream().buffered(128 * 1024).use { it.copyTo(zip, 128 * 1024) }
+        zip.closeEntry()
+    }
+
+    private fun putFileLimited(zip: ZipOutputStream, path: String, file: File, maxBytes: Long) {
+        zip.putNextEntry(ZipEntry(path))
+        file.inputStream().buffered(128 * 1024).use { input ->
+            val buffer = ByteArray(128 * 1024)
+            var remaining = maxBytes
+            while (remaining > 0) {
+                val count = input.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
+                if (count < 0) break
+                zip.write(buffer, 0, count)
+                remaining -= count
+            }
+        }
         zip.closeEntry()
     }
 }
