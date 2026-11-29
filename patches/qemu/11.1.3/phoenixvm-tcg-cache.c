@@ -259,12 +259,43 @@ static gpointer pv_cache_init_worker(gpointer unused)
 
     if (!pv_api_complete(&state->api)) {
         failure = "native cache library is missing one or more required C ABI symbols";
+        if (state->trace) {
+#define PV_REPORT_MISSING_API(member, symbol) \
+            do { \
+                if (state->api.member == NULL) { \
+                    g_printerr("PVTCG: missing native symbol %s\\n", symbol); \
+                } \
+            } while (0)
+            PV_REPORT_MISSING_API(l2_open, "phoenixvm_tcg_l2_open");
+            PV_REPORT_MISSING_API(l2_close, "phoenixvm_tcg_l2_close");
+            PV_REPORT_MISSING_API(l2_preload, "phoenixvm_tcg_l2_preload");
+            PV_REPORT_MISSING_API(l2_flush, "phoenixvm_tcg_l2_flush");
+            PV_REPORT_MISSING_API(l1_lookup_probe, "phoenixvm_tcg_l1_lookup_probe");
+            PV_REPORT_MISSING_API(block_get_validation, "phoenixvm_tcg_ir_block_get_validation");
+            PV_REPORT_MISSING_API(block_get_summary, "phoenixvm_tcg_ir_block_get_summary");
+            PV_REPORT_MISSING_API(block_get_temp, "phoenixvm_tcg_ir_block_get_temp");
+            PV_REPORT_MISSING_API(block_get_label, "phoenixvm_tcg_ir_block_get_label");
+            PV_REPORT_MISSING_API(block_get_operation, "phoenixvm_tcg_ir_block_get_operation");
+            PV_REPORT_MISSING_API(block_get_operand, "phoenixvm_tcg_ir_block_get_operand");
+            PV_REPORT_MISSING_API(block_free, "phoenixvm_tcg_ir_block_free");
+            PV_REPORT_MISSING_API(block_create, "phoenixvm_tcg_ir_block_create");
+            PV_REPORT_MISSING_API(abi_probe_v4, "phoenixvm_tcg_abi_probe_v4");
+            PV_REPORT_MISSING_API(block_add_operation_address_v5,
+                                  "phoenixvm_tcg_ir_block_add_operation_address_v5");
+            PV_REPORT_MISSING_API(block_add_temp, "phoenixvm_tcg_ir_block_add_temp");
+            PV_REPORT_MISSING_API(block_add_label, "phoenixvm_tcg_ir_block_add_label");
+            PV_REPORT_MISSING_API(block_add_operation,
+                                  "phoenixvm_tcg_ir_block_add_operation_v5");
+            PV_REPORT_MISSING_API(block_add_operand, "phoenixvm_tcg_ir_block_add_operand");
+            PV_REPORT_MISSING_API(l2_store_block, "phoenixvm_tcg_l2_store_block");
+#undef PV_REPORT_MISSING_API
+        }
         goto out;
     }
     if (state->api.abi_probe_v4() != 0x50565434u) {
         failure = "native TCG ABI probe returned an unexpected version";
         if (state->trace) {
-            g_printerr("PVTCG: ABI probe mismatch value=0x%08x\\n",
+            g_printerr("PVTCG: ABI probe mismatch value=0x%08x\n",
                        state->api.abi_probe_v4());
         }
         goto out;
@@ -278,18 +309,18 @@ static gpointer pv_cache_init_worker(gpointer unused)
             failure = "native TCG operation symbol address mismatch";
             if (state->trace) {
                 g_printerr("PVTCG: operation ABI address mismatch dlsym=0x%" PRIx64
-                           " native=0x%" PRIx64 "\\n",
+                           " native=0x%" PRIx64 "\n",
                            dlsym_address, native_address);
             }
             goto out;
         }
         if (state->trace) {
-            g_printerr("PVTCG: operation ABI address verified=0x%" PRIx64 "\\n",
+            g_printerr("PVTCG: operation ABI address verified=0x%" PRIx64 "\n",
                        dlsym_address);
         }
     }
     if (state->trace) {
-        g_printerr("PVTCG: ABI v4 probe verified value=0x%08x\\n",
+        g_printerr("PVTCG: ABI v4 probe verified value=0x%08x\n",
                    state->api.abi_probe_v4());
     }
 
@@ -317,7 +348,7 @@ out:
     g_strfreev(feature_list);
     if (!ok) {
         if (state->trace) {
-            g_printerr("PVTCG: initialization disabled: %s\\n",
+            g_printerr("PVTCG: initialization disabled: %s\n",
                        failure != NULL ? failure : "unknown");
         }
         if (state->api.handle != NULL && state->api.l2_close != NULL) {
@@ -348,7 +379,7 @@ out:
 
 void phoenixvm_tcg_cache_start(void)
 {
-    g_printerr("PVTCG: start hook reached trace=%s\\n",
+    g_printerr("PVTCG: start hook reached trace=%s\n",
                g_getenv("PHOENIXVM_TCG_CACHE_TRACE") != NULL
                    ? g_getenv("PHOENIXVM_TCG_CACHE_TRACE") : "<unset>");
     if (g_once_init_enter(&pv_sync_once)) {
@@ -371,7 +402,7 @@ void phoenixvm_tcg_cache_start(void)
     g_mutex_unlock(&pv_init_lock);
     {
         PvTcgCacheState *state = g_atomic_pointer_get(&pv_cache);
-        g_printerr("PVTCG: init complete enabled=%d trace=%d\\n",
+        g_printerr("PVTCG: init complete enabled=%d trace=%d\n",
                    state != NULL, state != NULL && state->trace);
     }
 }
@@ -988,14 +1019,14 @@ bool phoenixvm_tcg_cache_try_restore(CPUState *cpu,
     bool restored = false;
 
     if (state != NULL && state->trace) {
-        g_printerr("PVTCG: restore hook pc=0x%" PRIx64 " state=ready\\n",
+        g_printerr("PVTCG: restore hook pc=0x%" PRIx64 " state=ready\n",
                    (uint64_t)pc);
     }
     if (state == NULL || !pv_tb_eligible(tb, pc, host_pc)) {
         if (state != NULL && state->trace) {
             g_printerr("PVTCG: ineligible TB pc=0x%" PRIx64
                        " phys0=0x%" PRIx64 " phys1=0x%" PRIx64
-                       " cflags=0x%x\\n",
+                       " cflags=0x%x\n",
                        (uint64_t)pc, (uint64_t)tb_page_addr0(tb),
                        (uint64_t)tb_page_addr1(tb), tb_cflags(tb));
         }
@@ -1296,7 +1327,7 @@ static bool pv_serialize_translation(PvTcgCacheState *state,
                 const char *op_name = op->opc < tcg_op_defs_max
                     ? tcg_op_defs[op->opc].name : NULL;
                 g_printerr("PVTCG: serialize reject pc=0x%" PRIx64
-                           " unsupported opcode=%s opc=%u\\n",
+                           " unsupported opcode=%s opc=%u\n",
                            (uint64_t)pc, op_name != NULL ? op_name : "<invalid>",
                            (unsigned)op->opc);
             }
@@ -1314,7 +1345,7 @@ static bool pv_serialize_translation(PvTcgCacheState *state,
                                      temp_map, temp_by_id, &temp_count)) {
                     if (state->trace) {
                         g_printerr("PVTCG: pass1 temp reject pc=0x%" PRIx64
-                                   " op=%s arg=%u\\n",
+                                   " op=%s arg=%u\n",
                                    (uint64_t)pc, def->name, i);
                     }
                     goto out;
@@ -1343,7 +1374,7 @@ static bool pv_serialize_translation(PvTcgCacheState *state,
                                      temp_map, temp_by_id, &temp_count)) {
                     if (state->trace) {
                         g_printerr("PVTCG: pass1 temp reject pc=0x%" PRIx64
-                                   " op=%s arg=%u output=%u\\n",
+                                   " op=%s arg=%u output=%u\n",
                                    (uint64_t)pc, def->name, i,
                                    i < def->nb_oargs);
                     }
@@ -1408,7 +1439,7 @@ static bool pv_serialize_translation(PvTcgCacheState *state,
             failure = "ir-block-add-operation-failed";
             if (state->trace) {
                 g_printerr("PVTCG: block_add_operation failed pc=0x%" PRIx64
-                           " op=%s param1=%u param2=%u index=%u strlen=%zu\\n",
+                           " op=%s param1=%u param2=%u index=%u strlen=%zu\n",
                            (uint64_t)pc, name != NULL ? name : "<null>",
                            (unsigned)op->param1, (unsigned)op->param2,
                            this_op, name != NULL ? strlen(name) : 0u);
@@ -1491,7 +1522,7 @@ static bool pv_serialize_translation(PvTcgCacheState *state,
                                           i < def->nb_oargs, temp_map)) {
                     if (state->trace) {
                         g_printerr("PVTCG: pass2 temp operand reject pc=0x%" PRIx64
-                                   " op=%s arg=%u output=%u\\n",
+                                   " op=%s arg=%u output=%u\n",
                                    (uint64_t)pc, name, i,
                                    i < def->nb_oargs);
                     }
@@ -1527,7 +1558,7 @@ static bool pv_serialize_translation(PvTcgCacheState *state,
         ok = true;
         if (state->trace) {
             g_printerr("PVTCG: queued pc=0x%" PRIx64
-                       " size=%u insns=%u ops=%u\\n",
+                       " size=%u insns=%u ops=%u\n",
                        (uint64_t)pc, tb->size, tb->icount, operation_count);
         }
     } else {
@@ -1541,7 +1572,7 @@ out:
         g_atomic_int_inc(&pv_rejections);
         if (state->trace) {
             g_printerr("PVTCG: serialize failed pc=0x%" PRIx64
-                       " reason=%s store_status=%d\\n",
+                       " reason=%s store_status=%d\n",
                        (uint64_t)pc, failure, store_status);
         }
     }
@@ -1563,12 +1594,12 @@ void phoenixvm_tcg_cache_store(CPUState *cpu,
 
     if (state != NULL) {
         if (state->trace) {
-            g_printerr("PVTCG: store hook pc=0x%" PRIx64 " state=ready size=%u insns=%u\\n",
+            g_printerr("PVTCG: store hook pc=0x%" PRIx64 " state=ready size=%u insns=%u\n",
                        (uint64_t)pc, tb->size, tb->icount);
         }
         pv_serialize_translation(state, cpu, tb, pc, host_pc);
     } else if (g_strcmp0(g_getenv("PHOENIXVM_TCG_CACHE_TRACE"), "1") == 0) {
-        g_printerr("PVTCG: cache adapter was not initialized before TB store\\n");
+        g_printerr("PVTCG: cache adapter was not initialized before TB store\n");
     }
 }
 
