@@ -14,4 +14,4 @@ Le bus transmet les erreurs d'un listener sans interrompre les autres listeners.
 
 ## Limite actuelle
 
-Cette API est une surface Kotlin locale. `VmIpcRequest`/`VmIpcResponse` définissent désormais une enveloppe JSON versionnée, orientée lignes, bornée à 64 KiB par trame et validant les identifiants avant dispatch. Le serveur de transport headless inter-processus et la compatibilité desktop ne sont pas encore livrés ; ils doivent réutiliser cette enveloppe plutôt que dépendre directement des classes UI.
+Cette API est une surface Kotlin locale. `VmIpcRequest`/`VmIpcResponse` définissent une enveloppe JSON versionnée, orientée lignes, bornée à 64 KiB par trame et validant les identifiants avant dispatch. `VmIpcServer`/`VmIpcClient` fournissent maintenant un transport `LocalSocket` app-private sans port TCP, avec timeout, rejet des trames surdimensionnées et réponse d'erreur bornée. Le branchement du serveur au service de cycle de vie et une politique d'autorisation inter-application restent nécessaires avant toute exposition externe ; la compatibilité desktop n'est pas déclarée.
