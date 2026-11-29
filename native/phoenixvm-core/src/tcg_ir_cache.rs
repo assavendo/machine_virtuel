@@ -395,6 +395,40 @@ fn validate_value_type(
 /// This is a format-level gate, not yet the QEMU C importer. Every opcode not
 /// listed here is rejected instead of being guessed from TCGOpDef argument
 /// counts. Constants are accepted only where their meaning is unambiguous.
+fn validate_scalar_operation_shape(
+    operation: &TcgIrOperation,
+    temporaries: &[TcgTempRecord],
+    outputs: usize,
+    inputs: usize,
+    constants: usize,
+) -> Result<(), TcgIrCacheError> {
+    let ty = validate_operation_type(operation)?;
+    let operands = operation.operands.as_slice();
+    let expected = outputs + inputs + constants;
+
+    if operands.len() != expected
+        || outputs > 1
+        || !operands[..outputs]
+            .iter()
+            .all(is_writable_operand)
+        || !operands[outputs..outputs + inputs]
+            .iter()
+            .all(is_value_operand)
+        || !operands[outputs + inputs..]
+            .iter()
+            .all(|operand| matches!(operand, TcgOperand::Immediate(_)))
+    {
+        return Err(TcgIrCacheError::Invalid(
+            "unsupported scalar TCG opcode/operand schema",
+        ));
+    }
+
+    for operand in &operands[..outputs + inputs] {
+        validate_value_type(operand, ty, temporaries)?;
+    }
+    Ok(())
+}
+
 fn validate_operation_schema(
     operation: &TcgIrOperation,
     temporaries: &[TcgTempRecord],
@@ -447,8 +481,6 @@ fn validate_operation_schema(
             }
         }
         "exit_tb" => {
-            // In PVTCGIR, this immediate is an abstract exit index, never the
-            // old process's tcg_splitwx_to_rx(TB) address.
             if operation.param1 != 0
                 || operation.param2 != 0
                 || !matches!(operands, [TcgOperand::Immediate(index)] if matches!(*index, 0 | 1 | 3))
@@ -456,29 +488,65 @@ fn validate_operation_schema(
                 return Err(invalid());
             }
         }
-        "mov" => {
-            let ty = validate_operation_type(operation)?;
-            if operands.len() != 2
-                || !is_writable_operand(&operands[0])
-                || !is_value_operand(&operands[1])
-            {
-                return Err(invalid());
-            }
-            validate_value_type(&operands[0], ty, temporaries)?;
-            validate_value_type(&operands[1], ty, temporaries)?;
+        "mov" => validate_scalar_operation_shape(operation, temporaries, 1, 1, 0)?,
+        "add"
+        | "sub"
+        | "and"
+        | "andc"
+        | "or"
+        | "orc"
+        | "xor"
+        | "eqv"
+        | "nand"
+        | "nor"
+        | "mul"
+        | "divs"
+        | "divu"
+        | "rems"
+        | "remu"
+        | "neg"
+        | "not"
+        | "ctpop"
+        | "shl"
+        | "shr"
+        | "sar"
+        | "rotl"
+        | "rotr"
+        | "clz"
+        | "ctz"
+        | "ext8s"
+        | "ext16s"
+        | "ext32s"
+        | "ext8u"
+        | "ext16u"
+        | "ext32u" => {
+            let inputs = matches!(operation.opcode.as_str(), "neg" | "not" | "ctpop")
+                .then_some(1)
+                .unwrap_or(2);
+            validate_scalar_operation_shape(operation, temporaries, 1, inputs, 0)?;
         }
-        "add" | "sub" | "and" | "or" | "xor" | "mul" => {
-            let ty = validate_operation_type(operation)?;
-            if operands.len() != 3
-                || !is_writable_operand(&operands[0])
-                || !is_value_operand(&operands[1])
-                || !is_value_operand(&operands[2])
-            {
-                return Err(invalid());
-            }
-            for operand in operands {
-                validate_value_type(operand, ty, temporaries)?;
-            }
+        "bswap16" | "bswap32" | "bswap64" => {
+            validate_scalar_operation_shape(operation, temporaries, 1, 1, 1)?;
+        }
+        "extract" | "sextract" | "deposit" => {
+            let (inputs, constants) = if operation.opcode == "deposit" {
+                (2, 2)
+            } else {
+                (1, 2)
+            };
+            validate_scalar_operation_shape(operation, temporaries, 1, inputs, constants)?;
+        }
+        "setcond" | "negsetcond" => {
+            validate_scalar_operation_shape(operation, temporaries, 1, 2, 1)?;
+        }
+        "movcond" => {
+            validate_scalar_operation_shape(operation, temporaries, 1, 4, 1)?;
+        }
+        "ld" | "ld8s" | "ld8u" | "ld16s" | "ld16u" | "ld32s" | "ld32u" => {
+            validate_scalar_operation_shape(operation, temporaries, 1, 1, 1)?;
+        }
+        "st" | "st8" | "st16" | "st32" => {
+            validate_scalar_operation_shape(operation, temporaries, 0, 2, 1)?;
         }
         _ => return Err(invalid()),
     }
