@@ -785,7 +785,6 @@ pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation_address_v5() -> us
     phoenixvm_tcg_ir_block_add_operation_v5 as usize
 }
 
-
 /// Append one symbolic operand. Tags: 0=Temp, 1=Global, 2=Immediate, 3=Label.
 /// Helper operands are deliberately not exposed by this v3 C ABI.
 #[no_mangle]
