@@ -74,7 +74,7 @@ Ce document suit la numérotation originale du cahier, y compris son numéro 32 
 | 48. Tests de stabilité | APPAREIL | Tests 30/60 min, 100 cycles, reprise veille, écran éteint, faibles ressources et incidents exigent un téléphone réel. |
 | 49. Tests de sécurité | PARTIEL / APPAREIL | Contrôles statiques, protections d'archives, hash et tests unitaires existent ; fuzzing, tests de permissions et validation sandbox demandent CI spécialisée et appareil. |
 | 50. Tests de compatibilité appareils | APPAREIL | Matrice Snapdragon/Dimensity/Exynos/Tensor et mesures par modèle non exécutable depuis GitHub seul. |
-| 51. CI/CD | PARTIEL | Workflows Rust/Android, SDK/NDK/Gradle, tests, lint, build APK, syntaxe shell et validation SBOM définis. Une exécution complète verte du commit final doit être conservée avant release ; publication/signature AAB, fuzzing et analyse supply-chain approfondie restent à faire. |
+| 51. CI/CD | PARTIEL | Workflows Rust/Android, SDK/NDK/Gradle, tests, lint, build APK, syntaxe shell et validation SBOM définis. Le commit stable actuel `b0d78d8` possède une exécution complète verte des workflows cœur natif, Build APK et Quality and security checks ; publication/signature AAB, fuzzing et analyse supply-chain approfondie restent à faire. |
 | 52. Structure de projet recommandée | PARTIEL | Répertoires app/native/docs/scripts/THIRD_PARTY et modules actuels. La séparation native par hypervisor/device/JIT reste partielle. |
 | 53. Feuille de route | PARTIEL | Roadmap source utilisée comme grille ; les phases d'acceptation matérielle restent ouvertes. |
 | 54. MVP obligatoire | APPAREIL | Le MVP ne peut pas être déclaré terminé tant qu'une VM Linux ARM64 n'a pas réellement démarré, affiché son écran, reçu l'input, accédé au réseau et conservé son état sur un téléphone. |
@@ -109,7 +109,7 @@ Ce document suit la numérotation originale du cahier, y compris son numéro 32 
 - Scheduler global branché au lancement, admission RAM multi-VM, compteurs CPU process/système et mesures mémoire/thermique/I/O/réseau.
 - RFB : correction du message SetEncodings et limites de mémoire pour les dimensions framebuffer.
 - Gestes et contrôles d'affichage.
-- Tests unitaires ciblés et pipelines GitHub Actions revus.
+- Tests unitaires ciblés et pipelines GitHub Actions revus ; le commit stable `b0d78d8` est validé par les workflows natif, APK et qualité/sécurité.
 - Inventaire de licences tiers et provisionnement vérifié du firmware x86 OVMF dans le script de build.
 
 ## Bloqueurs non physiques qui restent à traiter avant une release logicielle honnête
@@ -120,7 +120,7 @@ Ce document suit la numérotation originale du cahier, y compris son numéro 32 
 4. Le moteur JIT personnalisé à plusieurs niveaux n'est pas implémenté ; seule la traduction QEMU TCG réelle et son profilage applicatif sont utilisés.
 5. La signature d'export est maintenant automatique et l'import exige une empreinte explicitement approuvée. La rotation/migration des clés et le provisioning institutionnel des clés de confiance restent à définir.
 6. Le SBOM couvre les hashes et composants/licences déclarés, mais pas encore une association fichier→composant/licence exhaustive pour tout le runtime.
-7. Le niveau de qualité Android/Kotlin final doit être prouvé par un run GitHub Actions complet sur le dernier commit stable, sans annulation par concurrency.
+7. Le niveau de qualité Android/Kotlin du commit stable `b0d78d8` est désormais prouvé par des runs GitHub Actions complets et verts, sans annulation par concurrency. Ce point est fermé ; les validations physiques et la publication release restent distinctes.
 
 ## Travaux explicitement exclus car physiques ou liés au matériel
 
