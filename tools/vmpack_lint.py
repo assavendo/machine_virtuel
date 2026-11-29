@@ -18,6 +18,7 @@ from pathlib import Path
 FORMAT_VERSION = 2
 MAX_ENTRIES = 50_000
 MAX_MANIFEST_BYTES = 1_048_576
+MAX_SNAPSHOT_MANIFEST_BYTES = 1_048_576
 MAX_TOTAL_BYTES = 4_398_046_511_104
 MAX_SIG_BYTES = 4096
 HEX64 = re.compile(r"[A-Fa-f0-9]{64}")
@@ -135,7 +136,13 @@ def lint(package: Path):
                 elif zf.getinfo("firmware/nvram.fd").file_size != nsize:
                     problems.append("nvram: size differs from manifest")
 
-        for art in manifest.get("boot_artifacts") or []:
+        artifacts = manifest.get("boot_artifacts", [])
+        if artifacts is None:
+            artifacts = []
+        if not isinstance(artifacts, list):
+            problems.append("boot_artifacts must be an array")
+            artifacts = []
+        for art in artifacts:
             field = art.get("field") if isinstance(art, dict) else None
             if field not in BOOT_FIELDS:
                 problems.append(f"boot artifact with unknown field: {field!r}")
@@ -159,10 +166,18 @@ def lint(package: Path):
             if "manifest.json" not in files:
                 problems.append(f"{label}: manifest missing")
                 continue
+            snapshot_manifest_name = f"snapshots/{snap}/manifest.json"
+            snapshot_manifest_info = zf.getinfo(snapshot_manifest_name)
+            if not 0 < snapshot_manifest_info.file_size <= MAX_SNAPSHOT_MANIFEST_BYTES:
+                problems.append(f"{label}: manifest empty or larger than 1 MiB")
+                continue
             try:
-                meta = json.loads(zf.read(f"snapshots/{snap}/manifest.json"))
-            except ValueError:
+                meta = json.loads(zf.read(snapshot_manifest_name))
+            except (ValueError, UnicodeDecodeError):
                 problems.append(f"{label}: manifest is not valid JSON")
+                continue
+            if not isinstance(meta, dict):
+                problems.append(f"{label}: manifest must be a JSON object")
                 continue
             if meta.get("vmId") != vm_id:
                 problems.append(f"{label}: belongs to another VM")

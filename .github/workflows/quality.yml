@@ -81,6 +81,9 @@ jobs:
           test -f THIRD_PARTY/DroidVM-Prebuilts.json
           test -f THIRD_PARTY/DroidVM-license.yaml
 
+      - name: VM package hostile-corpus tests
+        run: python3 -m unittest discover -s tools -p 'test_*.py' -v
+
       - name: Full-system policy check
         run: |
           if grep -R -nE 'Wine|Winlator|Box64|Box86|FEX' app/src/main/java/com/assavendo/machinevirtuel/runtime; then

@@ -39,6 +39,10 @@ The native boundary is fail-safe:
 - JNI call failure -> QEMU_TCG fallback for the native policy result;
 - expert-mode explicit request remains subject to the Android-side availability guard.
 
+## Latest implementation increment — hostile VM-package corpus
+
+The offline VM-package linter and Android importer now reject a non-array `boot_artifacts` manifest value instead of silently ignoring it or crashing on malformed JSON types. Snapshot manifests are bounded to 1 MiB before parsing on both paths, matching the primary manifest safety boundary. The Python test corpus covers traversal, absolute and backslash paths, duplicates, invalid hashes and sizes, malformed boot-artifact types, oversized snapshot manifests, foreign snapshots, and missing signatures; all tool tests run in the quality workflow. This is deterministic hostile-input coverage, not a claim of long-running coverage-guided fuzzing or device sandbox validation.
+
 ## Software work completed
 
 ### VM architecture and lifecycle

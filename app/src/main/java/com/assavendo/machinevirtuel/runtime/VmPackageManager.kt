@@ -22,6 +22,7 @@ object VmPackageManager {
     private const val FORMAT_VERSION = 2
     private const val MAX_ENTRIES = 50_000
     private const val MAX_MANIFEST_BYTES = 1_048_576L
+    private const val MAX_SNAPSHOT_MANIFEST_BYTES = 1_048_576L
     private const val MAX_TOTAL_BYTES = 4_398_046_511_104L // 4 TiB; also bounded by available device storage.
 
     fun export(context: Context, vm: VmConfig, output: File, includeSnapshots: Boolean = false): File {
@@ -343,7 +344,11 @@ object VmPackageManager {
             vm.androidSystemPath = ""
             vm.androidVendorPath = ""
             vm.androidUserdataPath = ""
-            val artifactManifest = manifest.optJSONArray("boot_artifacts") ?: JSONArray()
+            val artifactValue = manifest.opt("boot_artifacts")
+            require(artifactValue == null || artifactValue is JSONArray) {
+                "La liste boot_artifacts doit être un tableau JSON."
+            }
+            val artifactManifest = (artifactValue as? JSONArray) ?: JSONArray()
             for (i in 0 until artifactManifest.length()) {
                 val a = artifactManifest.getJSONObject(i)
                 val field = a.getString("field")
@@ -376,7 +381,11 @@ object VmPackageManager {
                     }
                     val sourceManifest = File(sourceDir, "manifest.json")
                     require(sourceManifest.isFile) { "Manifeste snapshot manquant." }
+                    require(sourceManifest.length() in 1..MAX_SNAPSHOT_MANIFEST_BYTES) {
+                        "Manifeste snapshot absent ou trop volumineux."
+                    }
                     val metadata = JSONObject(sourceManifest.readText())
+                    require(metadata.length() > 0) { "Manifeste snapshot vide." }
                     require(metadata.optString("vmId") == originalVmId) {
                         "Un snapshot du package appartient à une autre VM."
                     }

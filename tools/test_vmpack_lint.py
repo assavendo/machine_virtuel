@@ -183,6 +183,21 @@ class LintTest(unittest.TestCase):
         with d:
             self.assertTrue(any("unknown field" in x for x in L.lint(p)[0]))
 
+    def test_boot_artifacts_must_be_an_array(self):
+        d, p = self.make_package(version=1)
+        with d:
+            with zipfile.ZipFile(p) as src:
+                manifest = json.loads(src.read("manifest.json"))
+                manifest["boot_artifacts"] = {"field": "kernelPath"}
+                p2 = Path(d.name) / "bad-boot-type.vmxpack"
+                with zipfile.ZipFile(p2, "w") as dst:
+                    for info in src.infolist():
+                        dst.writestr(
+                            info.filename,
+                            json.dumps(manifest).encode() if info.filename == "manifest.json" else src.read(info.filename),
+                        )
+            self.assertTrue(any("boot_artifacts must be an array" in x for x in L.lint(p2)[0]))
+
     def test_boot_artifact_ok_and_tampered(self):
         d, p = self.make_package(version=1, boot={"kernelPath": ("kernel", b"kernel-data")})
         with d:
@@ -205,6 +220,18 @@ class LintTest(unittest.TestCase):
         d, p = self.make_package(version=1, snapshots=("foreign", b"snap", "other-vm"))
         with d:
             self.assertTrue(any("belongs to another VM" in x for x in L.lint(p)[0]))
+
+    def test_snapshot_manifest_is_size_bounded(self):
+        d, p = self.make_package(version=1, snapshots=("large", b"snap", "vm1"))
+        with d:
+            p2 = Path(d.name) / "large-manifest.vmxpack"
+            with zipfile.ZipFile(p) as src, zipfile.ZipFile(p2, "w") as dst:
+                for info in src.infolist():
+                    data = src.read(info.filename)
+                    if info.filename == "snapshots/large/manifest.json":
+                        data = b"{" + (b"x" * (L.MAX_SNAPSHOT_MANIFEST_BYTES + 1))
+                    dst.writestr(info.filename, data)
+            self.assertTrue(any("manifest empty or larger" in x for x in L.lint(p2)[0]))
 
     def test_missing_sidecars_for_v2(self):
         d, p = self.make_package(version=2, sig=False)
