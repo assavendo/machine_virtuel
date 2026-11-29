@@ -1229,7 +1229,7 @@ mod tests {
 
         let insn = CString::new("insn_start").unwrap();
         let insn_index =
-            unsafe { phoenixvm_tcg_ir_block_add_operation(builder, insn.as_ptr(), 0, 0) };
+            unsafe { phoenixvm_tcg_ir_block_add_operation_v5(builder, insn.as_ptr(), 0, 0) };
         assert_eq!(insn_index, 0);
         for value in [0x1000, 0, 0] {
             assert_eq!(
@@ -1240,7 +1240,7 @@ mod tests {
 
         let mov = CString::new("mov").unwrap();
         let mov_index = unsafe {
-            phoenixvm_tcg_ir_block_add_operation(
+            phoenixvm_tcg_ir_block_add_operation_v5(
                 builder,
                 mov.as_ptr(),
                 crate::tcg_ir_cache::TcgValueType::I64 as u8,
@@ -1402,7 +1402,7 @@ mod tests {
         assert!(!builder.is_null());
         let opcode = CString::new("insn_start").unwrap();
         let operation =
-            unsafe { phoenixvm_tcg_ir_block_add_operation(builder, opcode.as_ptr(), 0, 0) };
+            unsafe { phoenixvm_tcg_ir_block_add_operation_v5(builder, opcode.as_ptr(), 0, 0) };
         assert_eq!(operation, 0);
         for value in [0x1000_i64, 0, 0] {
             assert_eq!(
