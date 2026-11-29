@@ -736,8 +736,7 @@ pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation_v5(
         Err(_) => {
             eprintln!(
                 "PVTCG-RUST: add_operation reject param1={} opcode={}",
-                param1,
-                opcode
+                param1, opcode
             );
             return -1;
         }
@@ -747,8 +746,7 @@ pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation_v5(
         Err(_) => {
             eprintln!(
                 "PVTCG-RUST: add_operation reject param2={} opcode={}",
-                param2,
-                opcode
+                param2, opcode
             );
             return -1;
         }
