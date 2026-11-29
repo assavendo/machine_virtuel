@@ -56,7 +56,7 @@ class RuntimePaths(
     fun dataDir(arch: GuestArch): File =
         if (arch == GuestArch.ARM64) qemuShare else qemuShareX86
 
-    fun hasVirtiofsd(): Boolean = virtiofsd.canExecute()
-    fun hasSwtpm(): Boolean = swtpm.canExecute()
+    fun hasVirtiofsd(): Boolean = virtiofsd.canExecute() && virtiofsdLibDir.isDirectory
+    fun hasSwtpm(): Boolean = swtpm.canExecute() && swtpmLibDir.isDirectory
     fun marker(): File = File(root, ".runtime-version")
 }
