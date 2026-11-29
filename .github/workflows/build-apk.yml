@@ -68,9 +68,14 @@ jobs:
       - name: Assemble debug APK
         run: gradle --no-daemon assembleDebug
 
+      - name: Generate unsigned release manifest
+        run: python3 scripts/generate_release_manifest.py app/build/outputs/apk/debug/release-manifest.json app/build/outputs/apk/debug/app-debug.apk
+
       - uses: actions/upload-artifact@v7
         with:
           name: phoenixvm-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/debug/release-manifest.json
           if-no-files-found: error
           retention-days: 30
