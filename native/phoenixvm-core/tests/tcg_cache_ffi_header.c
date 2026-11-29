@@ -31,7 +31,7 @@ int check_tcg_ir_builder_abi(PvTcgL2Handle *handle,
     if (block == NULL) {
         return -1;
     }
-    operation_index = phoenixvm_tcg_ir_block_add_operation(
+    operation_index = phoenixvm_tcg_ir_block_add_operation_v5(
         block, "insn_start", 0, 0);
     if (operation_index < 0
         || phoenixvm_tcg_ir_block_add_operand(
