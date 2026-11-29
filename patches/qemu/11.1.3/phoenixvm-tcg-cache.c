@@ -1062,14 +1062,12 @@ bool phoenixvm_tcg_cache_try_restore(CPUState *cpu,
 static bool pv_supported_scalar_operation(const char *name)
 {
     static const char *const names[] = {
-        "mov", "movi",
+        "mov",
         "add", "sub", "and", "andc", "or", "orc", "xor", "eqv",
         "nand", "nor", "mul", "divs", "divu", "rems", "remu",
         "neg", "not", "clz", "ctz", "ctpop",
         "shl", "shr", "sar", "rotl", "rotr",
         "ext8s", "ext16s", "ext32s", "ext8u", "ext16u", "ext32u",
-        "ext_i32_i64", "extu_i32_i64", "extrl_i64_i32",
-        "extrh_i64_i32", "trunc_i64_i32",
         "bswap16", "bswap32", "bswap64",
         "extract", "sextract", "deposit",
         "setcond", "negsetcond", "movcond",
@@ -1103,11 +1101,9 @@ static bool pv_supported_operation(const TCGOp *op, const TCGOpDef **out_def)
             op->param1 != 0 || op->param2 != 0) {
             return false;
         }
-    } else if (strcmp(def->name, "mov") == 0 ||
-               strcmp(def->name, "movi") == 0) {
-        if (def->nb_oargs != 1 ||
-            def->nb_iargs != (strcmp(def->name, "mov") == 0 ? 1 : 0) ||
-            def->nb_cargs != (strcmp(def->name, "movi") == 0 ? 1 : 0) ||
+    } else if (strcmp(def->name, "mov") == 0) {
+        if (def->nb_oargs != 1 || def->nb_iargs != 1 ||
+            def->nb_cargs != 0 ||
             (op->param1 != TCG_TYPE_I32 && op->param1 != TCG_TYPE_I64) ||
             op->param2 != 0) {
             return false;
