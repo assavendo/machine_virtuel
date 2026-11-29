@@ -66,6 +66,10 @@ jobs:
       - name: Shell script syntax
         run: |
           find scripts -type f -name '*.sh' -print0 | xargs -0 -n1 bash -n
+          if find scripts -type f -name '*.sh' ! -perm -111 -print -quit | grep -q .; then
+            echo "Every repository shell script must be executable."
+            exit 1
+          fi
 
       - name: Third-party SBOM validation
         run: python3 scripts/validate-third-party-sbom.py
