@@ -7,6 +7,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -42,6 +44,7 @@ class MainActivity : Activity() {
     private var pendingVmCreationDraft: VmConfig? = null
     private var pendingVmCreationArtifact: String? = null
     private var pendingVmCreationStep: Int = 0
+    private var lastVmFingerprint: String? = null
 
     private val bg = Color.rgb(11, 14, 19)
     private val panel = Color.rgb(21, 26, 34)
@@ -71,7 +74,7 @@ class MainActivity : Activity() {
         val scroll = ScrollView(this)
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(22, 24, 22, 28)
+            setPadding(dp(20), dp(24), dp(20), dp(32))
         }
         scroll.addView(content)
 
@@ -92,7 +95,7 @@ class MainActivity : Activity() {
         hostActions.addView(actionButton("Développeur", violet) { showDeveloperTools() })
         hostActions.addView(space(8))
         hostActions.addView(actionButton("Gestes", teal) { configureGestures() })
-        content.addView(hostActions)
+        content.addView(horizontalActionRow(hostActions))
 
         val projectActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         projectActions.addView(actionButton("Nouvelle VM", violet) { createVm() })
@@ -106,7 +109,7 @@ class MainActivity : Activity() {
         projectActions.addView(actionButton("TPM logiciel", teal) { chooseRuntimeAddon("swtpm", 705) })
         projectActions.addView(space(8))
         projectActions.addView(actionButton("Licence", teal) { showLicenses() })
-        content.addView(projectActions)
+        content.addView(horizontalActionRow(projectActions))
 
         content.addView(sectionTitle("Machines virtuelles"))
         vmContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -175,8 +178,13 @@ class MainActivity : Activity() {
     }
 
     private fun renderVms() {
-        vmContainer.removeAllViews()
         val vms = manager.list()
+        val fingerprint = vms.joinToString("|") {
+            listOf(it.id, it.state.name, it.backend.name, it.lastStartedAt.toString()).joinToString(":")
+        }
+        if (fingerprint == lastVmFingerprint) return
+        lastVmFingerprint = fingerprint
+        vmContainer.removeAllViews()
         if (vms.isEmpty()) {
             vmContainer.addView(cardText().apply {
                 text = "Aucune VM. Crée une VM ou importe un package."
@@ -187,8 +195,9 @@ class MainActivity : Activity() {
         vms.forEach { vm ->
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(18, 18, 18, 18)
+                setPadding(dp(18), dp(18), dp(18), dp(18))
                 background = rounded(panel)
+                elevation = dp(2).toFloat()
             }
             card.addView(title(vm.name, 19f))
             card.addView(subtitle(
@@ -232,7 +241,7 @@ class MainActivity : Activity() {
                 row1.addView(space(6))
                 row1.addView(actionButton("ISO", violet) { chooseIso(vm.id) })
             }
-            card.addView(row1)
+            card.addView(horizontalActionRow(row1))
 
             val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             if (vm.state == VmState.OFF) {
@@ -247,7 +256,7 @@ class MainActivity : Activity() {
             row2.addView(actionButton("Snapshots", teal) { showSnapshots(vm) })
             row2.addView(space(6))
             row2.addView(actionButton("Optimiser", accent) { showOptimization(vm) })
-            card.addView(row2)
+            card.addView(horizontalActionRow(row2))
 
             val row3 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             if (vm.state == VmState.OFF) {
@@ -267,10 +276,10 @@ class MainActivity : Activity() {
             row3.addView(actionButton("Rapport", teal) { exportDeveloperReport(vm) })
             row3.addView(space(6))
             row3.addView(actionButton("Métriques", accent) { showMetrics(vm) })
-            card.addView(row3)
+            card.addView(horizontalActionRow(row3))
 
             vmContainer.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
-                setMargins(0, 0, 0, 12)
+                setMargins(0, 0, 0, dp(12))
             })
         }
     }
@@ -1627,25 +1636,60 @@ class MainActivity : Activity() {
     private fun yesNo(value: Boolean) = if (value) "oui" else "non"
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     private fun title(value: String, size: Float) = TextView(this).apply {
-        text = value; textSize = size; setTextColor(textColor); setTypeface(null, Typeface.BOLD); setPadding(0, 0, 0, 8)
+        text = value; textSize = size; setTextColor(textColor); setTypeface(null, Typeface.BOLD); setPadding(0, 0, 0, dp(8))
     }
     private fun subtitle(value: String) = TextView(this).apply {
-        text = value; textSize = 13f; setTextColor(muted); setPadding(0, 0, 0, 8)
+        text = value; textSize = 13f; setTextColor(muted); setPadding(0, 0, 0, dp(8))
     }
     private fun cardText() = TextView(this).apply {
-        textSize = 13f; setTextColor(textColor); setPadding(18, 18, 18, 18); background = rounded(panel)
+        textSize = 13f; setTextColor(textColor); setPadding(dp(18), dp(18), dp(18), dp(18)); background = rounded(panel)
     }
     private fun sectionTitle(value: String) = TextView(this).apply {
-        text = value; textSize = 15f; setTextColor(textColor); setTypeface(null, Typeface.BOLD); setPadding(2, 18, 2, 10)
+        text = value; textSize = 15f; setTextColor(textColor); setTypeface(null, Typeface.BOLD); setPadding(dp(2), dp(18), dp(2), dp(10))
     }
     private fun actionButton(label: String, color: Int, action: () -> Unit) = Button(this).apply {
-        text = label; setTextColor(Color.WHITE); setBackgroundColor(color); setOnClickListener { action() }
+        text = label
+        setTextColor(Color.WHITE)
+        textSize = 13f
+        isAllCaps = false
+        isClickable = true
+        isFocusable = true
+        minimumHeight = dp(50)
+        minimumWidth = dp(112)
+        setPadding(dp(16), dp(8), dp(16), dp(8))
+        elevation = dp(3).toFloat()
+        background = buttonBackground(color)
+        setOnClickListener {
+            performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+            action()
+        }
     }
-    private fun rounded(color: Int) = android.graphics.drawable.GradientDrawable().apply {
-        setColor(color); cornerRadius = 24f
+    private fun horizontalActionRow(row: LinearLayout) = HorizontalScrollView(this).apply {
+        isHorizontalScrollBarEnabled = false
+        clipToPadding = false
+        setPadding(0, dp(3), 0, dp(7))
+        addView(row, HorizontalScrollView.LayoutParams(-2, -2))
+    }
+    private fun buttonBackground(color: Int): StateListDrawable = StateListDrawable().apply {
+        addState(intArrayOf(android.R.attr.state_pressed), rounded(blend(color, Color.BLACK, 0.22f)))
+        addState(intArrayOf(android.R.attr.state_focused), rounded(blend(color, Color.WHITE, 0.12f)))
+        addState(intArrayOf(), rounded(color))
+    }
+    private fun blend(first: Int, second: Int, amount: Float): Int {
+        val ratio = amount.coerceIn(0f, 1f)
+        fun channel(a: Int, b: Int) = (a + (b - a) * ratio).toInt()
+        return Color.rgb(
+            channel(Color.red(first), Color.red(second)),
+            channel(Color.green(first), Color.green(second)),
+            channel(Color.blue(first), Color.blue(second)),
+        )
+    }
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+    private fun rounded(color: Int) = GradientDrawable().apply {
+        setColor(color); cornerRadius = dp(18).toFloat()
     }
     private fun space(width: Int) = Space(this).apply {
-        layoutParams = LinearLayout.LayoutParams(width, 1)
+        layoutParams = LinearLayout.LayoutParams(dp(width), 1)
     }
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
