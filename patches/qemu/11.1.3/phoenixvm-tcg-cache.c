@@ -263,7 +263,7 @@ static gpointer pv_cache_init_worker(gpointer unused)
 #define PV_REPORT_MISSING_API(member, symbol) \
             do { \
                 if (state->api.member == NULL) { \
-                    g_printerr("PVTCG: missing native symbol %s\\n", symbol); \
+                    g_printerr("PVTCG: missing native symbol %s\n", symbol); \
                 } \
             } while (0)
             PV_REPORT_MISSING_API(l2_open, "phoenixvm_tcg_l2_open");
