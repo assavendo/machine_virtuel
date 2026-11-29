@@ -263,10 +263,10 @@ unsafe fn copy_compatibility(value: *const PvTcgCompatibility) -> Result<TcgIrCo
 }
 
 /// Stable ABI version probe consumed by the QEMU 11.1.3 adapter.
-/// 0x50545634 == "PVTC" + ABI v4 in the adapter's contract.
+/// 0x50565434 == "PVT4" + ABI v4 in the adapter's contract.
 #[no_mangle]
 pub extern "C" fn phoenixvm_tcg_abi_probe_v4() -> u32 {
-    0x5054_5634
+    0x5056_5434
 }
 
 /// Open a VM-scoped persistent IR store.
@@ -1148,6 +1148,12 @@ pub unsafe extern "C" fn phoenixvm_tcg_ir_block_get_operand(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn tcg_abi_probe_v4_is_stable() {
+        assert_eq!(super::phoenixvm_tcg_abi_probe_v4(), 0x5056_5434);
+    }
+
+
     use super::*;
     use crate::tcg_ir_cache::{TcgIrOperation, TcgOperand};
     use std::ffi::CString;
