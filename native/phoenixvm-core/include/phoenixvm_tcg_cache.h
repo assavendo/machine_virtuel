@@ -11,7 +11,7 @@ extern "C" {
 typedef struct PvTcgL2Handle PvTcgL2Handle;
 typedef struct PvTcgIrBlockHandle PvTcgIrBlockHandle;
 
-/* Stable adapter ABI/version probe: returns 0x50545634 for ABI v4. */
+/* Stable adapter ABI/version probe: returns 0x50565434 for ABI v4. */
 uint32_t phoenixvm_tcg_abi_probe_v4(void);
 
 typedef struct PvTcgCompatibility {
