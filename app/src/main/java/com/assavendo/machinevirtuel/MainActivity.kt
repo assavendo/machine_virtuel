@@ -1668,7 +1668,7 @@ class MainActivity : Activity() {
         isHorizontalScrollBarEnabled = false
         clipToPadding = false
         setPadding(0, dp(3), 0, dp(7))
-        addView(row, HorizontalScrollView.LayoutParams(-2, -2))
+        addView(row, android.widget.FrameLayout.LayoutParams(-2, -2))
     }
     private fun buttonBackground(color: Int): StateListDrawable = StateListDrawable().apply {
         addState(intArrayOf(android.R.attr.state_pressed), rounded(blend(color, Color.BLACK, 0.22f)))
