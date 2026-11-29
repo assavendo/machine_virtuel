@@ -39,6 +39,10 @@ The native boundary is fail-safe:
 - JNI call failure -> QEMU_TCG fallback for the native policy result;
 - expert-mode explicit request remains subject to the Android-side availability guard.
 
+## Latest implementation increment — resumable image provenance
+
+`ResumableImageDownloader` now enforces HTTPS, explicit version/architecture/license, declared size and SHA-256, bounded streaming, resumable `.part` files only when the server honors HTTP 206, atomic publication, digest verification, and automatic registration in `ImageMetadataStore`. Pure unit tests cover the download contract without claiming network-server or device acceptance. The UI catalog and metadata entry for user-selected local files still require explicit provenance rather than inventing a license.
+
 ## Latest implementation increment — diagnostic export redaction
 
 Diagnostic export now sanitizes recent event messages and streams VM log files through the same sensitive-assignment and PEM redaction policy used at log write time. The existing file-count, byte-budget and canonical-path limits remain active. This reduces accidental disclosure through support bundles, but does not claim exhaustive redaction of arbitrary third-party runtime output.
