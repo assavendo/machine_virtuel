@@ -97,6 +97,8 @@ jobs:
             phoenixvm_tcg_l2_store_block
           )
           nm_output="$(nm -D --defined-only "$NATIVE")"
+          printf '%s
+' "$nm_output" | grep ' phoenixvm_tcg_' || true
           for symbol in "${symbols[@]}"; do
             if ! printf '%s
 ' "$nm_output" | grep -Eq "[[:space:]][A-Za-z][[:space:]]$symbol$"; then
