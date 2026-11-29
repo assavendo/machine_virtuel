@@ -34,4 +34,19 @@ class VmEngineApiContractTest {
 
         assertEquals(1, received.size)
     }
+
+    @Test
+    fun eventHistoryKeepsRecentEventsForDiagnostics() {
+        VmEventBus.clearHistory()
+        try {
+            val first = VmEvent("vm-1", VmEventType.VM_STARTED, timestampMs = 10L)
+            val second = VmEvent("vm-1", VmEventType.VM_STOPPED, timestampMs = 20L)
+            VmEventBus.emit(first)
+            VmEventBus.emit(second)
+
+            assertEquals(listOf(first, second), VmEventBus.recent(2))
+        } finally {
+            VmEventBus.clearHistory()
+        }
+    }
 }

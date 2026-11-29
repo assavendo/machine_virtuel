@@ -3,6 +3,7 @@ package com.assavendo.machinevirtuel.runtime
 import android.content.Context
 import com.assavendo.machinevirtuel.host.HostCapabilityScanner
 import com.assavendo.machinevirtuel.security.SecurityGuards
+import com.assavendo.machinevirtuel.vm.VmEventBus
 import com.assavendo.machinevirtuel.vm.VmStore
 import java.io.File
 import java.util.zip.ZipEntry
@@ -17,8 +18,25 @@ object DiagnosticExporter {
         val tmp = File(output.parentFile, output.name + ".tmp")
         ZipOutputStream(tmp.outputStream().buffered(128 * 1024)).use { zip ->
             putText(zip, "host/capabilities.txt", HostCapabilityScanner(context).scan().toString())
-            putText(zip, "host/build.txt", "model=${android.os.Build.MODEL}\nmanufacturer=${android.os.Build.MANUFACTURER}\nandroid=${android.os.Build.VERSION.SDK_INT}\n")
+            putText(
+                zip,
+                "host/build.txt",
+                "model=${android.os.Build.MODEL}\n" +
+                    "manufacturer=${android.os.Build.MANUFACTURER}\n" +
+                    "device=${android.os.Build.DEVICE}\n" +
+                    "soc_manufacturer=${if (android.os.Build.VERSION.SDK_INT >= 31) android.os.Build.SOC_MANUFACTURER else "unknown"}\n" +
+                    "soc_model=${if (android.os.Build.VERSION.SDK_INT >= 31) android.os.Build.SOC_MODEL else "unknown"}\n" +
+                    "android=${android.os.Build.VERSION.SDK_INT}\n" +
+                    "kernel=${System.getProperty("os.version").orEmpty()}\n",
+            )
             putText(zip, "vms/list.txt", VmStore(context).list().joinToString("\n") { it.toString() })
+            putText(
+                zip,
+                "events/recent.txt",
+                VmEventBus.recent().joinToString("\n") {
+                    "${it.timestampMs} vm=${it.vmId} type=${it.type} message=${it.message}"
+                },
+            )
             RuntimeDiagnostics.run(context).forEach { d ->
                 putText(zip, "runtime/${d.component.replace(' ', '_')}.txt", "ok=${d.ok}\ndetail=${d.detail}\n")
             }
