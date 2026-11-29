@@ -74,29 +74,37 @@ jobs:
         run: |
           NATIVE="$GITHUB_WORKSPACE/native/phoenixvm-core/target/release/libphoenixvm_core.so"
           test -f "$NATIVE"
-          for symbol in \
-            phoenixvm_tcg_l2_open \
-            phoenixvm_tcg_l2_close \
-            phoenixvm_tcg_l2_preload \
-            phoenixvm_tcg_l2_flush \
-            phoenixvm_tcg_l1_lookup_probe \
-            phoenixvm_tcg_ir_block_get_validation \
-            phoenixvm_tcg_ir_block_get_summary \
-            phoenixvm_tcg_ir_block_get_temp \
-            phoenixvm_tcg_ir_block_get_label \
-            phoenixvm_tcg_ir_block_get_operation \
-            phoenixvm_tcg_ir_block_get_operand \
-            phoenixvm_tcg_ir_block_free \
-            phoenixvm_tcg_ir_block_create \
-            phoenixvm_tcg_abi_probe_v4 \
-            phoenixvm_tcg_ir_block_add_operation_address_v5 \
-            phoenixvm_tcg_ir_block_add_temp \
-            phoenixvm_tcg_ir_block_add_label \
-            phoenixvm_tcg_ir_block_add_operation_v5 \
-            phoenixvm_tcg_ir_block_add_operand \
+          symbols=(
+            phoenixvm_tcg_l2_open
+            phoenixvm_tcg_l2_close
+            phoenixvm_tcg_l2_preload
+            phoenixvm_tcg_l2_flush
+            phoenixvm_tcg_l1_lookup_probe
+            phoenixvm_tcg_ir_block_get_validation
+            phoenixvm_tcg_ir_block_get_summary
+            phoenixvm_tcg_ir_block_get_temp
+            phoenixvm_tcg_ir_block_get_label
+            phoenixvm_tcg_ir_block_get_operation
+            phoenixvm_tcg_ir_block_get_operand
+            phoenixvm_tcg_ir_block_free
+            phoenixvm_tcg_ir_block_create
+            phoenixvm_tcg_abi_probe_v4
+            phoenixvm_tcg_ir_block_add_operation_address_v5
+            phoenixvm_tcg_ir_block_add_temp
+            phoenixvm_tcg_ir_block_add_label
+            phoenixvm_tcg_ir_block_add_operation_v5
+            phoenixvm_tcg_ir_block_add_operand
             phoenixvm_tcg_l2_store_block
-          do
-            nm -D --defined-only "$NATIVE" | grep -Eq "[[:space:]]T[[:space:]]$symbol$"
+          )
+          nm_output="$(nm -D --defined-only "$NATIVE")"
+          for symbol in "${symbols[@]}"; do
+            if ! printf '%s
+' "$nm_output" | grep -Eq "[[:space:]][A-Za-z][[:space:]]$symbol$"; then
+              echo "MISSING_NATIVE_C_ABI_SYMBOL=$symbol" >&2
+              printf '%s
+' "$nm_output" | grep "$symbol" >&2 || true
+              exit 1
+            fi
           done
 
       - name: Download and verify the exact QEMU source archive
