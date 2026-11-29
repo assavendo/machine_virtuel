@@ -48,6 +48,7 @@ The native boundary is fail-safe:
 - OFF/STARTING/RUNNING/PAUSED/SUSPENDED/STOPPING/ERROR/RECOVERY state model.
 - Create, clone, start, clean stop, force stop, pause, resume, reboot, delete, snapshot, restore, export, import, diagnostics and recovery APIs/UI.
 - Stable internal VM/HOST/ENGINE API plus event bus foundation.
+- `VmEngine.metrics(id)` now validates the VM identity and returns a stable per-VM metric map from `VmMetricsRegistry`, while preserving null for unavailable guest/GPU counters and retaining host context under separate keys. Full external IPC/version negotiation remains open.
 
 ### CPU / hypervisor / orchestration
 - ARM64 QEMU full-system reference backend with KVM when available and TCG fallback.
