@@ -408,9 +408,7 @@ fn validate_scalar_operation_shape(
 
     if operands.len() != expected
         || outputs > 1
-        || !operands[..outputs]
-            .iter()
-            .all(is_writable_operand)
+        || !operands[..outputs].iter().all(is_writable_operand)
         || !operands[outputs..outputs + inputs]
             .iter()
             .all(is_value_operand)
@@ -489,36 +487,9 @@ fn validate_operation_schema(
             }
         }
         "mov" => validate_scalar_operation_shape(operation, temporaries, 1, 1, 0)?,
-        "add"
-        | "sub"
-        | "and"
-        | "andc"
-        | "or"
-        | "orc"
-        | "xor"
-        | "eqv"
-        | "nand"
-        | "nor"
-        | "mul"
-        | "divs"
-        | "divu"
-        | "rems"
-        | "remu"
-        | "neg"
-        | "not"
-        | "ctpop"
-        | "shl"
-        | "shr"
-        | "sar"
-        | "rotl"
-        | "rotr"
-        | "clz"
-        | "ctz"
-        | "ext8s"
-        | "ext16s"
-        | "ext32s"
-        | "ext8u"
-        | "ext16u"
+        "add" | "sub" | "and" | "andc" | "or" | "orc" | "xor" | "eqv" | "nand" | "nor" | "mul"
+        | "divs" | "divu" | "rems" | "remu" | "neg" | "not" | "ctpop" | "shl" | "shr" | "sar"
+        | "rotl" | "rotr" | "clz" | "ctz" | "ext8s" | "ext16s" | "ext32s" | "ext8u" | "ext16u"
         | "ext32u" => {
             let inputs = matches!(operation.opcode.as_str(), "neg" | "not" | "ctpop")
                 .then_some(1)
