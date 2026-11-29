@@ -87,6 +87,9 @@ data class SignedImageCatalog(
 
 object ImageCatalogPolicy {
     fun verify(catalog: SignedImageCatalog, key: PublicKey, trustedFingerprint: String): List<ImageCatalogEntry> {
+        require(catalog.catalogId.matches(Regex("[A-Za-z0-9._-]{1,64}"))) { "Invalid image catalog id." }
+        require(catalog.catalogVersion.trim().isNotEmpty()) { "Image catalog version is missing." }
+        require(trustedFingerprint.matches(Regex("[A-Fa-f0-9]{64}"))) { "Invalid trusted catalog key fingerprint." }
         require(catalog.signingKeyFingerprint.equals(trustedFingerprint, ignoreCase = true)) {
             "Image catalog signing key is not trusted."
         }
@@ -101,8 +104,11 @@ object ImageCatalogPolicy {
         require(verifier.verify(Base64.getDecoder().decode(catalog.signatureBase64))) {
             "Image catalog signature is invalid."
         }
+        val ids = catalog.entries.map { it.id }
+        require(ids.size == ids.toSet().size) { "Image catalog contains duplicate entry ids." }
         catalog.entries.forEach { entry ->
             require(entry.id.matches(Regex("[A-Za-z0-9._-]{1,64}"))) { "Invalid image catalog id." }
+            require(entry.name.trim().isNotEmpty()) { "Image catalog entry name is missing." }
             require(entry.downloadUrl.startsWith("https://")) { "Image catalog URL must use HTTPS." }
             ImageMetadataPolicy.validate(entry.metadata)
         }
