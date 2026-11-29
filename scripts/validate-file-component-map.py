@@ -62,7 +62,14 @@ def validate(sbom: dict, mapping: dict):
     return errors, resolved, additional
 
 
+def is_release_ready(mapping: dict, resolved: dict, additional: dict) -> bool:
+    inferred = sum(1 for rule in resolved.values() if rule["confidence"] == "inferred")
+    unverified = sum(1 for component in additional.values() if not component.get("verified"))
+    return mapping.get("status") == "reviewed" and inferred == 0 and unverified == 0
+
+
 def main():
+    require_release_ready = "--require-release-ready" in sys.argv[1:]
     sbom = json.loads(SBOM_FILE.read_text(encoding="utf-8"))
     mapping = json.loads(MAP_FILE.read_text(encoding="utf-8"))
     errors, resolved, additional = validate(sbom, mapping)
@@ -75,8 +82,11 @@ def main():
         f"FILE_COMPONENT_MAP OK: {len(resolved)} files mapped, "
         f"{inferred} inferred (need human review), {unverified} unverified additional components"
     )
-    if mapping.get("status") != "reviewed":
-        print("status is not 'reviewed': release remains NOT supply-chain complete")
+    release_ready = is_release_ready(mapping, resolved, additional)
+    if not release_ready:
+        print("release remains NOT supply-chain complete")
+    if require_release_ready and not release_ready:
+        raise SystemExit("FILE_COMPONENT_MAP is not release-ready: human review and verification remain")
 
 
 if __name__ == "__main__":

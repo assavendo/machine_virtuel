@@ -66,6 +66,16 @@ class FileComponentMapTest(unittest.TestCase):
         errors, _, _ = V.validate(SBOM, mapping)
         self.assertTrue(any("declared" in e and "non-declared" in e for e in errors))
 
+    def test_release_ready_requires_reviewed_declared_mapping(self):
+        mapping = copy.deepcopy(MAPPING)
+        mapping["rules"][1]["confidence"] = "declared"
+        errors, resolved, additional = V.validate(SBOM, mapping)
+        self.assertEqual(errors, [])
+        self.assertTrue(V.is_release_ready(mapping, resolved, additional))
+        mapping["rules"][1]["confidence"] = "inferred"
+        _, resolved, additional = V.validate(SBOM, mapping)
+        self.assertFalse(V.is_release_ready(mapping, resolved, additional))
+
 
 if __name__ == "__main__":
     unittest.main()
