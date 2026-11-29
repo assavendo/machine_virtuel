@@ -38,7 +38,6 @@ object DiagnosticExporter {
                         exportedLogBytes += budget
                     }
                 }
-            }
         }
         check(tmp.renameTo(output) || runCatching { output.delete(); tmp.renameTo(output) }.getOrDefault(false)) {
             "Impossible de finaliser le rapport diagnostic."
