@@ -114,9 +114,9 @@ int32_t phoenixvm_tcg_ir_block_add_temp(PvTcgIrBlockHandle *block,
                                         uint8_t value_type, uint8_t kind);
 int32_t phoenixvm_tcg_ir_block_add_label(PvTcgIrBlockHandle *block,
                                          uint16_t id, uint32_t operation_index);
-int32_t phoenixvm_tcg_ir_block_add_operation(PvTcgIrBlockHandle *block,
-                                             const char *opcode,
-                                             uint8_t param1, uint8_t param2);
+int32_t phoenixvm_tcg_ir_block_add_operation_v5(PvTcgIrBlockHandle *block,
+                                                const char *opcode,
+                                                uint32_t param1, uint32_t param2);
 int32_t phoenixvm_tcg_ir_block_add_operand(PvTcgIrBlockHandle *block,
                                            uint32_t operation_index,
                                            uint8_t tag, int64_t value);
