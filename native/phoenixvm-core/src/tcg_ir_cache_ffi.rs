@@ -714,23 +714,34 @@ pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation_v5(
     param2: u32,
 ) -> i32 {
     if block.is_null() || opcode.is_null() {
+        eprintln!("PVTCG-RUST: add_operation reject null block={} opcode={}", block.is_null(), opcode.is_null());
         return -1;
     }
     let opcode = match unsafe { copy_c_string(opcode) } {
         Ok(value) if value.len() <= 64 => value,
-        _ => return -1,
+        _ => {
+            eprintln!("PVTCG-RUST: add_operation reject invalid opcode ptr={:p}", opcode);
+            return -1;
+        }
     };
     let param1 = match u8::try_from(param1) {
         Ok(value) => value,
-        Err(_) => return -1,
+        Err(_) => {
+            eprintln!("PVTCG-RUST: add_operation reject param1={} opcode={}", param1, opcode);
+            return -1;
+        }
     };
     let param2 = match u8::try_from(param2) {
         Ok(value) => value,
-        Err(_) => return -1,
+        Err(_) => {
+            eprintln!("PVTCG-RUST: add_operation reject param2={} opcode={}", param2, opcode);
+            return -1;
+        }
     };
     let block = unsafe { &mut *block };
     let block = Arc::make_mut(&mut block.block);
     if block.operations.len() >= MAX_FFI_OPERATIONS {
+        eprintln!("PVTCG-RUST: add_operation reject capacity={} opcode={}", block.operations.len(), opcode);
         return -1;
     }
     let index = block.operations.len();
@@ -740,7 +751,13 @@ pub unsafe extern "C" fn phoenixvm_tcg_ir_block_add_operation_v5(
         param2,
         operands: Vec::new(),
     });
-    i32::try_from(index).unwrap_or(-1)
+    match i32::try_from(index) {
+        Ok(value) => value,
+        Err(_) => {
+            eprintln!("PVTCG-RUST: add_operation reject index overflow index={}", index);
+            -1
+        }
+    }
 }
 
 #[no_mangle]
