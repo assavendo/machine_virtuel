@@ -41,7 +41,7 @@ The native boundary is fail-safe:
 
 ## Latest implementation increment — resumable image provenance
 
-`ResumableImageDownloader` now enforces HTTPS, explicit version/architecture/license, declared size and SHA-256, bounded streaming, resumable `.part` files only when the server honors HTTP 206, atomic publication, digest verification, and automatic registration in `ImageMetadataStore`. Pure unit tests cover the download contract without claiming network-server or device acceptance. The UI catalog and metadata entry for user-selected local files still require explicit provenance rather than inventing a license.
+`ResumableImageDownloader` now enforces HTTPS, explicit version/architecture/license, declared size and SHA-256, bounded streaming, resumable `.part` files only when the server honors HTTP 206, atomic publication, digest verification, and automatic registration in `ImageMetadataStore`. `SignedImageCatalog` now defines a verifiable Ed25519 catalog format with a trusted-key fingerprint, HTTPS-only entries and the same metadata policy; no official catalog entries are bundled until their sources and licenses are approved. Pure unit tests cover the download and catalog contracts without claiming network-server or device acceptance. User-selected local files still require explicit provenance rather than inventing a license.
 
 ## Latest implementation increment — diagnostic export redaction
 
