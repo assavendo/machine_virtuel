@@ -9,6 +9,26 @@ PROJECT_ROOT="$PWD"
 ROOT="$PROJECT_ROOT/.build/qemu-$QEMU_VERSION"
 SRC="$ROOT/src"
 PREFIX="$ROOT/prefix"
+CC="${CC:-cc}"
+CXX="${CXX:-c++}"
+
+if [[ "$(uname -m)" != "aarch64" ]]; then
+  echo "This Android runtime must be built on an ARM64 host; refusing a non-ARM64 artifact." >&2
+  exit 1
+fi
+command -v "$CC" >/dev/null 2>&1 || {
+  echo "Android C compiler not found: $CC" >&2
+  exit 1
+}
+command -v "$CXX" >/dev/null 2>&1 || {
+  echo "Android C++ compiler not found: $CXX" >&2
+  exit 1
+}
+if ! "$CC" -dM -E - </dev/null 2>/dev/null | grep -q '__ANDROID__'; then
+  echo "The selected C compiler is not an Android compiler; refusing to package a host Linux binary." >&2
+  exit 1
+fi
+export CC CXX
 
 mkdir -p "$ROOT"
 cd "$ROOT"
