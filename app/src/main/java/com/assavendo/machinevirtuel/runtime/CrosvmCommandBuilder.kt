@@ -86,7 +86,8 @@ object CrosvmCommandBuilder {
                 val shared = File(share.hostPath).canonicalFile
                 require(shared.isDirectory) { "Dossier partagé crosvm introuvable: " + shared }
                 require(!share.readOnly) {
-                    "Le partage crosvm natif n'expose pas encore une politique read-only garantie."
+                    "Le partage crosvm --shared-dir ne garantit pas le read-only dans ce runtime; " +
+                        "utilisez QEMU/VirtFS ou refusez le démarrage plutôt que d'exposer le dossier en écriture."
                 }
                 require(share.tag.matches(Regex("[A-Za-z0-9_.-]{1,36}"))) {
                     "Tag de partage invalide."
